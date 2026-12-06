@@ -17,7 +17,7 @@ import { StatValues } from "~/stats/StatValues";
 import { registerCoreAddon } from "~/core/registerCoreAddon";
 import { Logger } from "~/Logger";
 
-// Composition root: every service is built here, once (spec 4.1).
+// Composition root: every service is built here, once.
 try {
   const logger = Logger.for("main");
   const mod = RegisterMod("stats-plus", 1);

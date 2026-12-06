@@ -2,7 +2,7 @@ import type * as StatsPlusAPI from "@isaac-stats-plus/api";
 import { ErrorWithContext } from "~/errors/ErrorWithContext";
 import { isValidId } from "~/util/validation/isValidId";
 
-/* Validation of everything addons hand to the API (spec 8.3). Each function throws on invalid input. */
+/* Validation of everything addons hand to the API. Each function throws on invalid input. */
 
 const PROVIDER_COLORS: readonly StatsPlusAPI.ProviderColor[] = [
   "NONE", "GREY", "RED", "GREEN", "BLUE", "ORANGE", "MAGENTA", "CYAN",
@@ -100,7 +100,7 @@ export function validateRangeSetting(range: Raw): StatsPlusAPI.RangeSetting {
     fail("Expected range setting max value (`.max`) to be a number.", { max, maxType: typeof max });
   }
 
-  // Oddity 11: the message says the opposite of the check.
+  // Oddity: the message says the opposite of the check.
   if (min >= max) {
     fail("Expected range setting min value (`.min`) to be greater than the max value (`.max`).", { min, max });
   }
@@ -271,7 +271,7 @@ export function validateMiddleware<TArgs extends unknown[], TReturnType>(
     fail("Expected middleware priority (`.priority`) to be an integer number.", { priority, type: typeof priority });
   }
 
-  // Oddity 11: "positive" allows 0.
+  // Oddity: "positive" allows 0.
   if (priority < 0) fail("Expected middleware priority (`.priority`) to be positive.", { priority });
 
   return {

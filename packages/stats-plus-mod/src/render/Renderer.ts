@@ -37,7 +37,7 @@ const BRACKETS: Record<BracketStyle, [prefix: string, suffix: string]> = {
   [BracketStyle.Angle]: ["<", ">"],
 };
 
-// Oddity 2: Grey draws pure white.
+// Oddity: Grey draws pure white.
 const PROVIDER_COLORS: Partial<Record<ProviderColor, RGB>> = {
   [ProviderColor.Grey]: [1, 1, 1],
   [ProviderColor.Red]: [1, 0.568627, 0.568627],
@@ -65,7 +65,7 @@ function withAlpha([r, g, b]: RGB | RGBA, alpha: number): RGBA {
   return [r, g, b, alpha];
 }
 
-/** Draws provider values and change popups next to the vanilla stat HUD (spec 3). */
+/** Draws provider values and change popups next to the vanilla stat HUD. */
 export class Renderer {
   private readonly logger = Logger.for("Renderer");
 
@@ -123,7 +123,7 @@ export class Renderer {
   }
 
   private render(): void {
-    // Oddity 1: players past the second still get slots, but are never drawn.
+    // Oddity: players past the second still get slots, but are never drawn.
     this.playerService.getPlayers().slice(0, MAX_RENDERED_PLAYERS).forEach((player) => {
       CORE_STATS.forEach((stat) => {
         // Jacob & Esau share one speed stat, drawn for Jacob only.
@@ -187,7 +187,7 @@ export class Renderer {
     const inactiveValue = mounted.getInactiveProvider().getValue();
     const inactiveChange = inactiveValue?.getChangeAt(changesSince);
 
-    // Waits until the vanilla stat popup is gone (spec 3.6).
+    // Meant to wait until the vanilla stat popup is gone (its length is assumed, not observed).
     const fadeIn = this.timeProvider.interpolate({
       output: [0, 1],
       easing: linear,
@@ -242,7 +242,7 @@ export class Renderer {
     this.draw(this.withBrackets(providerChange), x + slideIn.value, y, color);
   }
 
-  /** Run-start fade, stat-change duck and the condition crossfade, applied to both colours (spec 3.4). */
+  /** Run-start fade, stat-change duck and the condition crossfade, applied to both colours. */
   private crossfade(mounted: MountedSlot, previous: RGBA, current: RGBA): RGBA {
     const runStart = this.timeProvider.interpolate({
       output: [0, 1],

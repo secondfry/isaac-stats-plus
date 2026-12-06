@@ -25,7 +25,7 @@ function interpolateScalar(min: number, max: number, progress: number): number {
   return min + (max - min) * progress;
 }
 
-/** Stats+ ticks: game frames plus half a tick on every other render frame, frozen while paused (spec 2). */
+/** Stats+ ticks: game frames plus half a tick on every other render frame, frozen while paused. */
 export class TimeProvider {
   private readonly onPostRenderCallback = this.onPostRender.bind(this);
 

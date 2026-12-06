@@ -4,7 +4,7 @@ import type { ConditionInstance } from "~/loadout/ConditionInstance";
 import type { Player } from "~/players/Player";
 import { refKey } from "~/extension/refs";
 
-/** A (stat, Stats+ player) pair (spec 2). */
+/** A (stat, Stats+ player) pair. */
 export interface Slot {
   stat: ExtensionRef;
   player: Player;

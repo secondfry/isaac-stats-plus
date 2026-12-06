@@ -62,6 +62,6 @@ export function decodeSetting(setting: ProviderSetting, encoded: EncodedSettingV
     return encoded;
   }
 
-  // Known bug 10: a stored index beyond the options crashes here.
+  // Known bug: a stored index beyond the options crashes here.
   return asSelect(setting).options[encoded as number]!.value;
 }

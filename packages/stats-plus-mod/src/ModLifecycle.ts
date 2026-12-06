@@ -23,7 +23,7 @@ export interface LifecycleServices {
   renderer: Renderer;
 }
 
-/** Mod lifecycle: setup, full reload and game-exit teardown (spec 4). */
+/** Mod lifecycle: setup, full reload and game-exit teardown. */
 export class ModLifecycle {
   private readonly logger = Logger.for("ModLifecycle");
 

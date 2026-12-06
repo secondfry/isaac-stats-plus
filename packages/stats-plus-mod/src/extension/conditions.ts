@@ -6,7 +6,7 @@ import { ModCallback } from "isaac-typescript-definitions";
 import { ConditionType, refsEqual } from "~/extension/refs";
 import { Logger } from "~/Logger";
 
-/** A registered condition, standalone or companion (spec 2). */
+/** A registered condition, standalone or companion. */
 export interface ConditionDefinition {
   ref: ConditionRef;
   name: string;
@@ -38,7 +38,7 @@ export function createStandaloneCondition(
   };
 }
 
-/** Mirrors the owning provider instance's flag on every update (spec 8.4). */
+/** Mirrors the owning provider instance's flag on every update. */
 export function createCompanionCondition(
   ref: ConditionRef & { type: ConditionType.Companion },
   condition: StatsPlusAPI.CompanionConditionDefinition,

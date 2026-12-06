@@ -37,7 +37,7 @@ export interface MenuRange extends MenuSetting<number> {
   format?(value: number): string;
 }
 
-/** Oddity 6: trimmed at exactly 40 characters, not only above. */
+/** Oddity: trimmed at exactly 40 characters, not only above. */
 function formatText(text: string, decoration?: string): string {
   const trimmed = (MAX_TEXT_LENGTH > text.length)
     ? text
@@ -50,7 +50,7 @@ function formatOption(name: string, option: string): string {
   return formatText(`${name}: ${option}`);
 }
 
-/** One Mod Config Menu subcategory of the Stats+ page (spec 7.1). */
+/** One Mod Config Menu subcategory of the Stats+ page. */
 export class ModConfigMenuPage {
   public constructor(
     private readonly modConfigMenu: ModConfigMenuInterface,
@@ -64,8 +64,12 @@ export class ModConfigMenuPage {
   }
 
   public subheading(text: string): this {
-    const title = formatText(text, SUBHEADING_DECORATION);
-    this.modConfigMenu.AddTitle(this.category, this.subcategory, title, SUBHEADING_COLOR);
+    this.modConfigMenu.AddTitle(
+      this.category,
+      this.subcategory,
+      formatText(text, SUBHEADING_DECORATION),
+      SUBHEADING_COLOR,
+    );
     return this;
   }
 
@@ -127,7 +131,7 @@ export class ModConfigMenuPage {
   /** Option indices on a NUMBER setting; a stored value matching no option shows the fallback in brown-red. */
   public select<TValue>(select: MenuSelect<TValue>): this {
     if (select.options.length === 0) {
-      throw new Error("ModConfigMenuSelect requires at least one option,  yet none were provided.");
+      throw new Error("ModConfigMenuPage.select requires at least one option, yet none were provided.");
     }
 
     if (select.condition?.() === false) {

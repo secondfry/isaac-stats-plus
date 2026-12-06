@@ -8,7 +8,7 @@ import { jsonSerializer } from "~/jsonSerializer";
 import { ErrorWithContext } from "~/errors/ErrorWithContext";
 import { Logger } from "~/Logger";
 
-/** Owns the saved config: load → migrate → validate on reload, and one save per change (spec 6). */
+/** Owns the saved config: load → migrate → validate on reload, and one save per change. */
 export class ConfigService {
   private readonly logger = Logger.for("ConfigService");
 

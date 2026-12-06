@@ -63,7 +63,7 @@ export interface ProviderStateEntry {
   state: Record<string, string>;
 }
 
-/** The saved document (spec 6.1); held in memory in this same shape. */
+/** The saved document; held in memory in this same shape. */
 export interface Config {
   configVersion: string;
   logLevel: LogLevel;

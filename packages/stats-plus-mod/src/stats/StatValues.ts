@@ -26,7 +26,7 @@ function readStat(entityPlayer: EntityPlayer, stat: ExtensionRef): number {
   throw new ErrorWithContext("Unsupported stat.", { stat });
 }
 
-/** Stats+'s own copy of the HUD stat numbers, for layout and timing only (spec 3.5). */
+/** Stats+'s own copy of the HUD stat numbers, for layout and timing only. */
 export class StatValues {
   private readonly values = new Map<string, MetricValue<number>>();
 
@@ -91,7 +91,7 @@ export class StatValues {
       formatValue: (value) => toFixedFormatted(value, 2),
       computeChange: (prev, next) => {
         const change = next - prev;
-        // Repentance+ shows a stat popup even for a zero change.
+        // Assumed, not observed in game: Repentance+'s HUD shows a stat popup even for a zero change.
         if (change === 0 && !isRepentancePlus()) {
           return MetricChange.empty(this.timeProvider.getLastRenderTime());
         }

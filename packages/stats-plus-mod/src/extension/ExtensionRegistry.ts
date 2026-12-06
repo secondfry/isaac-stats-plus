@@ -7,8 +7,9 @@ import type { ModCallbackService } from "~/ModCallbackService";
 import { createCompanionCondition } from "~/extension/conditions";
 import { Computable, computableKey } from "~/extension/middleware";
 import {
-  ConditionType, conditionKey, refKey, standaloneCondition, uniqueBy,
+  ConditionType, conditionKey, refKey, standaloneCondition,
 } from "~/extension/refs";
+import { uniqueBy } from "~/util/uniqueBy";
 import { ErrorWithContext } from "~/errors/ErrorWithContext";
 import { ALWAYS_CONDITION_ID, CORE_ADDON_ID, NULL_PROVIDER_ID } from "~/core/coreAddonConstants";
 

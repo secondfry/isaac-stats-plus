@@ -8,7 +8,7 @@ import { getLoadoutEntry } from "~/config/configAccess";
 import { CORE_STATS } from "~/core/stats";
 import { ErrorWithContext } from "~/errors/ErrorWithContext";
 
-/** Mounts one slot per (kept player, core stat) on every reload and tears them down (spec 4.2, 4.4). */
+/** Mounts one slot per (kept player, core stat) on every reload and tears them down. */
 export class LoadoutService {
   private readonly slots = new Map<string, MountedSlot>();
 

@@ -19,7 +19,7 @@ import {
 } from "~/core/stats";
 import { Logger } from "~/Logger";
 
-/** The object addons receive in their `STATS_PLUS_REGISTER` callback (spec 8). */
+/** The object addons receive in their `STATS_PLUS_REGISTER` callback. */
 export class API implements StatsPlusAPI.API {
   public readonly settings = {
     toggle: (options: StatsPlusAPI.ToggleSettingOptions): StatsPlusAPI.ToggleSetting => (
@@ -52,7 +52,7 @@ export class API implements StatsPlusAPI.API {
     private readonly requestReload: () => void,
   ) {}
 
-  /** Runs pending registrations now and on every update for the whole session (oddity 7). */
+  /** Runs pending registrations now and on every update for the whole session. */
   public setup(): void {
     this.processRegisterCallbacks();
     this.modCallbacks.addCallback(ModCallback.POST_UPDATE, this.processRegisterCallbacks.bind(this));
@@ -112,7 +112,7 @@ export class API implements StatsPlusAPI.API {
     return refsEqual(first, second);
   }
 
-  // Known bug 12: removes callbacks while iterating the list GetCallbacks returned.
+  // Known bug: removes callbacks while iterating the list GetCallbacks returned; if that list is live, the other pending addons wait until the next update.
   private processRegisterCallbacks(): void {
     this.isaac.GetCallbacks("STATS_PLUS_REGISTER", true).forEach((callback) => {
       if (callback === undefined) {

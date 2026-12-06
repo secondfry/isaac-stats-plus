@@ -243,7 +243,7 @@ export function validateProviderState(providerState: any): Config["providerState
   };
 }
 
-/** A version other than the latest resets the whole config; otherwise each bad field falls back alone (spec 6.2). */
+/** A version other than the latest resets the whole config; otherwise each bad field falls back alone. */
 export function validateConfig(config: Unvalidated<Config>): Config {
   if (config === undefined) {
     return DEFAULT_CONFIG;

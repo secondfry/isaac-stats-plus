@@ -9,7 +9,7 @@ const CATEGORY_DESCRIPTION = "Choose what, how, and when to display Stats+ data.
 
 /**
  * Rebuilds the Stats+ page on every reload. The `ModConfigMenu` global is read once, on the first update;
- * reloads before that register nothing, so the page appears with the first reload after a run starts (spec 7.1).
+ * reloads before that register nothing, so the page appears with the first reload after a run starts.
  */
 export class ModConfigMenuService {
   private readonly logger = Logger.for("ModConfigMenuService");

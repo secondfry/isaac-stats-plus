@@ -3,7 +3,7 @@ import { BabySubType, ModCallback, PlayerType } from "isaac-typescript-definitio
 import { Player } from "~/players/Player";
 import { Logger } from "~/Logger";
 
-/** The kept players (spec 3.2) and the player-change reload trigger (spec 4.3). */
+/** The kept players and the player-change reload trigger. */
 export class PlayerService {
   private readonly onPostPlayerInitCallback = this.onPostPlayerInit.bind(this);
   private readonly onPostUpdateCallback = this.onPostUpdate.bind(this);
@@ -25,7 +25,7 @@ export class PlayerService {
     return this.players.find((player) => player.isMainPlayer());
   }
 
-  /** Known bug 1: matches the stored player type, so an in-place type change is no longer found. */
+  /** Known bug: matches the stored player type, so an in-place type change is no longer found. */
   public getPlayerByEntity(entityPlayer: EntityPlayer): Player | undefined {
     return this.players.find((player) => (
       entityPlayer.Index === player.entityPlayer.Index
@@ -49,7 +49,7 @@ export class PlayerService {
     this.logger.debug("Recomputed current players.", { playerCount: this.players.length });
   }
 
-  /** Forgets the exited run's players, whose entities are freed (spec 4.4). */
+  /** Forgets the exited run's players, whose entities are freed. */
   public unregister(): void {
     this.players = [];
   }
@@ -75,7 +75,7 @@ export class PlayerService {
       return false;
     }
 
-    // A second entity on one controller (Strawman, the Forgotten's soul, Soul of Jacob) is skipped, except Esau right after Jacob.
+    // A second entity on one controller is skipped, except Esau right after Jacob (assumed, not observed: Strawman, the Forgotten's soul and Soul of Jacob share the owner's controller).
     const isEsauAfterJacob = entityPlayer.GetPlayerType() === PlayerType.ESAU
       && kept[kept.length - 1]?.GetPlayerType() === PlayerType.JACOB;
 

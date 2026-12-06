@@ -33,12 +33,12 @@ interface StateStorage {
   set(value: unknown): void;
 }
 
-/** The stored colour, else the provider's preferred one (spec 6.3). */
+/** The stored colour, else the provider's preferred one. */
 export function getProviderColor(configService: ConfigService, provider: ProviderDefinition): ProviderColor {
   return findProviderSettings(configService.getConfig(), provider.ref)?.color ?? provider.preferredColor;
 }
 
-/** The stored value decoded, else the setting's initial value (spec 6.3). */
+/** The stored value decoded, else the setting's initial value. */
 export function getSettingValue(
   configService: ConfigService,
   provider: ExtensionRef,
@@ -74,7 +74,7 @@ function resolveComputables(provider: ProviderDefinition, registry: ExtensionReg
   return resolved;
 }
 
-/** Persistent state lives in the config, keyed by (provider, key) only; memory state per instance (spec 6.4). */
+/** Persistent state lives in the config, keyed by (provider, key) only; memory state per instance. */
 function createStorage(
   provider: ProviderDefinition,
   key: string,
@@ -154,14 +154,14 @@ function createDisplayMetric(
         return MetricChange.empty(now);
       }
 
-      // Oddity 3: here a missing isPositive means "not positive".
+      // Oddity: here a missing isPositive means "not positive".
       const isPositive = display.change?.isPositive?.(value) ?? false;
       return new MetricChange(value, display.change?.format(value, isPositive), isPositive, now);
     },
   });
 }
 
-/** One mounted provider for one slot (spec 8.4). */
+/** One mounted provider for one slot. */
 export class ProviderInstance {
   private readonly companionConditions = new Map<string, StatsPlusAPI.CompanionConditionContext>();
   private readonly color: ProviderColor;

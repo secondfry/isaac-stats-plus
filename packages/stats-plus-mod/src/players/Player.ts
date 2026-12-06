@@ -1,4 +1,4 @@
-/** A kept player; `index` is the Stats+ player index, not the game's `GetPlayer` index (spec 2). */
+/** A kept player; `index` is the Stats+ player index, not the game's `GetPlayer` index. */
 export class Player {
   public constructor(
     public readonly entityPlayer: EntityPlayer,

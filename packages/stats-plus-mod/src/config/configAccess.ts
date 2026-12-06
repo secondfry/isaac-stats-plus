@@ -2,8 +2,9 @@ import type { ExtensionRef } from "~/extension/refs";
 import type { Config, LoadoutEntry, ProviderSettings } from "~/config/Config";
 import { ProviderColor } from "~/config/Config";
 import {
-  copyConditionRef, copyRef, isAlwaysCondition, refKey, refsEqual, uniqueBy,
+  copyConditionRef, copyRef, isAlwaysCondition, refKey, refsEqual,
 } from "~/extension/refs";
+import { uniqueBy } from "~/util/uniqueBy";
 import { ErrorWithContext } from "~/errors/ErrorWithContext";
 
 /** A deep copy in the saved shape, with one entry per stat/provider (the last duplicate wins, at the first's place). */
@@ -40,6 +41,7 @@ export function normalizeConfig(config: Config): Config {
 
 export function getLoadoutEntry(config: Config, stat: ExtensionRef): LoadoutEntry {
   const entry = config.loadout.find((candidate) => refsEqual(candidate.stat, stat));
+  // Known bug: a saved loadout missing a stat throws here on every reload.
   if (entry === undefined) {
     throw new ErrorWithContext("Could not find entry for the given stat.", {
       addonId: stat.addon,

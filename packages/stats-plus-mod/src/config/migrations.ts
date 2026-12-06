@@ -27,6 +27,7 @@ interface ConfigMigration {
 
 const logger = Logger.for("ConfigMigrations");
 
+// Known bug: every segment must be >=, so 2.1.2 is not newer than 2.0.5 and a 2.0.x config skips the 2.1.x migrations.
 function isOlderVersion(config: RawConfig, version: string): boolean {
   return typeof config?.configVersion === "string" && isVersionGreaterThan(version, config.configVersion);
 }
@@ -80,7 +81,7 @@ function isDefaultLegacyTearsEntry(item: any): boolean {
   );
 }
 
-/** In order; each is picked against the stored document, not re-checked after earlier steps (spec 6.2). */
+/** In order; each is picked against the stored document, not re-checked after earlier steps. */
 const MIGRATIONS: ConfigMigration[] = [
   {
     name: "LegacyConfigMigration",
@@ -98,6 +99,7 @@ const MIGRATIONS: ConfigMigration[] = [
         settings: [
           {
             ref: { addon: ESSENTIALS_ADDON_ID, id: DAMAGE_MULTIPLIER_PROVIDER_ID },
+            // Known bug: a boolean, which the toggle decoder reads as false.
             settings: { custom: { trackD8: true }, color: ProviderColor.None },
           },
         ],

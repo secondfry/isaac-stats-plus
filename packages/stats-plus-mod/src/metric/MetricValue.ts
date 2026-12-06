@@ -7,7 +7,7 @@ interface MetricValueOptions<TValue> {
   formatValue(value: TValue): string | undefined;
 }
 
-/** A displayed value plus its last change; changes within 4 s accumulate from one base (spec 3.7). */
+/** A displayed value plus its last change; changes within 4 s accumulate from one base. */
 export class MetricValue<TValue> {
   private baseValue: TValue;
   private value: TValue;
@@ -43,7 +43,7 @@ export class MetricValue<TValue> {
 
   public setValue(value: TValue, currentTime: Time, silent: boolean = false): void {
     const formattedValue = this.options.formatValue(value);
-    // Oddity 4: an unchanged text keeps the old number too.
+    // Oddity: an unchanged text keeps the old number too.
     if (this.formattedValue === formattedValue) {
       return;
     }

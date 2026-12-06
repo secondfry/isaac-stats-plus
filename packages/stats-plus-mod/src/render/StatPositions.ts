@@ -14,12 +14,12 @@ export type Position = [x: number, y: number];
 
 type Layout = [ExtensionRef, number][];
 
-// Base y per stat; x is always 17 (spec 3.3).
+// Base y per stat; x is always 17.
 const JACOB_AND_ESAU: Layout = [[speed, 87], [tears, 96], [damage, 110], [range, 124], [shotSpeed, 138], [luck, 152]];
 const MULTIPLE_PLAYERS: Layout = [[speed, 84], [tears, 98], [damage, 112], [range, 126], [shotSpeed, 140], [luck, 154]];
 const SINGLE_PLAYER: Layout = [[speed, 88], [tears, 100], [damage, 112], [range, 124], [shotSpeed, 136], [luck, 148]];
 
-/** Where a slot's text goes, mirroring the vanilla stat HUD (spec 3.3). */
+/** Where a slot's text goes, mirroring the vanilla stat HUD. */
 export class StatPositions {
   private readonly statFont = Font();
 

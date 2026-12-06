@@ -5,7 +5,7 @@ import { Logger } from "~/Logger";
 
 type AnyCallback = (...args: any[]) => unknown;
 
-/** Adds callbacks to the Stats+ mod wrapped so a throw reaches the game as a string with context (spec 9). */
+/** Adds callbacks to the Stats+ mod, rethrowing any error as a string with context. */
 export class ModCallbackService {
   private readonly logger = Logger.for("ModCallbackService");
 

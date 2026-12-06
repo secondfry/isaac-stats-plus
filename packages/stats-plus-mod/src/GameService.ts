@@ -1,16 +1,16 @@
 import type { ModCallbackService } from "~/ModCallbackService";
 import { ModCallback } from "isaac-typescript-definitions";
 
-/** Repentance+ is detected by an option field that only it has (spec 3.3 step 8). */
+/** Repentance+ detection; assumes (not observed in game) that only Repentance+ defines Options.JacobEsauControls. */
 export function isRepentancePlus(): boolean {
   return Options.JacobEsauControls !== undefined;
 }
 
-/** Run-start facts: whether achievements are enabled (spec 7.5). */
+/** Run-start facts: whether achievements are enabled. */
 export class GameService {
   private readonly onPostGameStartedListener = this.onPostGameStarted.bind(this);
 
-  // Known bug 3: starts false after a Lua reload mid-run, until the next game start.
+  // Known bug: starts false after a Lua reload mid-run, until the next game start.
   private achievementsEnabled = false;
 
   public constructor(
