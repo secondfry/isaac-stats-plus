@@ -1,3 +1,5 @@
+/** @noSelfInFile */
+// The API calls display callbacks with `this: void`; Lua must not expect a self argument.
 import { toFixedFormatted } from "@isaac-stats-plus/common";
 
 export const NEUTRAL_MULTIPLIER = 1 as number;
