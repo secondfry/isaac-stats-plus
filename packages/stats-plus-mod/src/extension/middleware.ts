@@ -47,8 +47,13 @@ export class Computable {
 
   public register(entry: RegisteredMiddleware): void {
     this.middleware.set(refKey(entry.ref), entry);
+    // tstl's sort is not stable: equal priorities keep registration (Map insertion) order through the index.
     this.sorted = Array.from(this.middleware.values())
-      .sort((a, b) => a.middleware.priority - b.middleware.priority);
+      .map((registered, order) => ({ entry: registered, order }))
+      .sort((a, b) => ((a.entry.middleware.priority !== b.entry.middleware.priority)
+        ? a.entry.middleware.priority - b.entry.middleware.priority
+        : a.order - b.order))
+      .map(({ entry }) => entry);
   }
 
   public compute(args: unknown[], initial: unknown): unknown {

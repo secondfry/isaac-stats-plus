@@ -7,6 +7,7 @@ export interface Middleware<TArgs extends unknown[], TReturnType> {
   name: string;
   description: string;
   target: ComputableRef;
+  /** Lower runs first; equal priorities run in first-registration order. */
   priority: number;
   intercept(this: void, ctx: MiddlewareComputableContext<TArgs, TReturnType>): MiddlewareIntermediateValue<TReturnType>;
 }
