@@ -2,21 +2,20 @@ import type * as StatsPlusAPI from "@isaac-stats-plus/api";
 import type { CollectibleType, TrinketType } from "isaac-typescript-definitions";
 import type * as jsonModule from "json";
 import { ModCallback } from "isaac-typescript-definitions";
-import { toFixedFormatted } from "@isaac-stats-plus/common";
 import { characterMultipliers } from "~/providers/damageMultiplierProvider/data/characterMultipliers";
 import { collectibleMultipliers } from "~/providers/damageMultiplierProvider/data/collectibleMultipliers";
 import { trinketMultipliers } from "~/providers/damageMultiplierProvider/data/trinketMultipliers";
 import { DAMAGE_MULTIPLIER_PROVIDER_ID } from "~/essentialsAddonConstants";
 import { D8Tracker } from "~/common/D8Tracker";
-import { debounce } from "~/debounce";
+import { throttle } from "~/throttle";
+import { NEUTRAL_MULTIPLIER, formatMultiplier, multiplierChange } from "~/common/multiplierDisplay";
 
 export function createDamageMultiplierProvider(
   api: StatsPlusAPI.API,
   mod: Mod,
   json: typeof jsonModule,
 ): StatsPlusAPI.Provider {
-  const NEUTRAL_MULTIPLIER = 1 as number;
-  const UPDATE_DEBOUNCE_MS = 3_000;
+  const RECOMPUTE_THROTTLE_MS = 3_000;
 
   return api.provider({
     id: DAMAGE_MULTIPLIER_PROVIDER_ID,
@@ -40,21 +39,9 @@ export function createDamageMultiplierProvider(
     display: {
       value: {
         get: (state) => state.multiplier,
-        format: (multiplier) => `x${toFixedFormatted(multiplier, 2)}`,
+        format: formatMultiplier,
       },
-      change: {
-        compute: (prev, next) => (
-          (next === prev)
-            ? undefined
-            : (next / prev)
-        ),
-        isPositive: (multiplier) => (multiplier > 1),
-        format: (multiplier) => (
-          (multiplier === NEUTRAL_MULTIPLIER)
-            ? undefined
-            : `x${toFixedFormatted(multiplier, 2)}`
-        ),
-      },
+      change: multiplierChange,
     },
     conditions: {
       isMultiplierNeutral: {
@@ -145,7 +132,7 @@ export function createDamageMultiplierProvider(
         }
       }
 
-      const listener = debounce(UPDATE_DEBOUNCE_MS, (entityPlayer: EntityPlayer): void => {
+      const listener = throttle(RECOMPUTE_THROTTLE_MS, (entityPlayer: EntityPlayer): void => {
         if (entityPlayer.Index === ctx.player.Index) {
           recomputeMultiplier();
         }

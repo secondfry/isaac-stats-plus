@@ -1,15 +1,14 @@
 import type * as StatsPlusAPI from "@isaac-stats-plus/api";
 import type * as jsonModule from "json";
-import { toFixedFormatted } from "@isaac-stats-plus/common";
 import { D8_MULTIPLIER_PROVIDER_ID } from "~/essentialsAddonConstants";
 import { D8Tracker } from "~/common/D8Tracker";
+import { NEUTRAL_MULTIPLIER, formatMultiplier, multiplierChange } from "~/common/multiplierDisplay";
 
 export function createD8MultiplierProvider(
   api: StatsPlusAPI.API,
   mod: Mod,
   json: typeof jsonModule,
 ): StatsPlusAPI.Provider {
-  const NEUTRAL_MULTIPLIER = 1 as number;
   const TARGETS = [
     api.stat.speed,
     api.stat.tears,
@@ -50,21 +49,9 @@ export function createD8MultiplierProvider(
     display: {
       value: {
         get: (state) => state.multiplier,
-        format: (multiplier) => `x${toFixedFormatted(multiplier, 2)}`,
+        format: formatMultiplier,
       },
-      change: {
-        compute: (prev, next) => (
-          (next === prev)
-            ? undefined
-            : (next / prev)
-        ),
-        isPositive: (multiplier) => (multiplier > 1),
-        format: (multiplier) => (
-          (multiplier === NEUTRAL_MULTIPLIER)
-            ? undefined
-            : `x${toFixedFormatted(multiplier, 2)}`
-        ),
-      },
+      change: multiplierChange,
     },
     mount(ctx) {
       if (ctx.state.seed.current() !== Game().GetSeeds().GetStartSeed()) {
