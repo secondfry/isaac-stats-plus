@@ -1,42 +1,60 @@
 import type * as StatsPlusAPI from "@isaac-stats-plus/api";
-import { CollectibleType, ModCallback } from "isaac-typescript-definitions";
+import {
+  CacheFlag,
+  CallbackPriority,
+  Challenge,
+  CollectibleType,
+  ModCallback,
+  PlayerVariant,
+} from "isaac-typescript-definitions";
 import { toFixedFormatted } from "@isaac-stats-plus/common";
 import { TEAR_CAP_PROVIDER_ID } from "~/essentialsAddonConstants";
 import { throttle } from "~/throttle";
+import {
+  fireDelayToTears,
+  isSameDelay,
+  readTearCap,
+  type TearCap,
+  type TearFacts,
+} from "~/providers/tearCapProvider/tearCapFormula";
 
-type TearCap =
-  | number
-  | "MAX"
-  | "UNKNOWN";
-
-const EPSILON = 0.001;
-
-function fireDelayToTears(fireDelay: number): number {
-  return 30 / (fireDelay + 1);
+function readTearFacts(player: EntityPlayer): TearFacts {
+  const effects = player.GetEffects();
+  return {
+    playerType: player.GetPlayerType(),
+    isCoopBaby: player.Variant !== PlayerVariant.PLAYER || player.IsCoopGhost(),
+    inChallenge: Isaac.GetChallenge() !== Challenge.NULL,
+    collectibleNum: (id) => player.GetCollectibleNum(id),
+    collectibleEffectNum: (id) => effects.GetCollectibleEffectNum(id),
+    nullEffectNum: (id) => effects.GetNullEffectNum(id),
+    trinketMultiplier: (id) => player.GetTrinketMultiplier(id),
+    hasTrinketEffect: (id) => effects.HasTrinketEffect(id),
+    hasWeapon: (weapon) => player.HasWeaponType(weapon),
+  };
 }
 
-/**
- * Adds `collectible` until `MaxFireDelay` stops moving, then removes every copy.
- * Returns "MAX" when one copy changed nothing, else the capped `MaxFireDelay`.
- * Kept in one place so a non-mutating measurement can replace it once in-game recon settles one.
- */
-function measureTearCap(player: EntityPlayer, collectible: CollectibleType): TearCap {
-  let current = player.MaxFireDelay;
-  let previous: number | undefined;
-  let count = 0;
+/** Adds one Sad Onion: if MaxFireDelay does not move, the player is at the cap (observed in game, J514). */
+function probeIsAtCap(player: EntityPlayer): boolean {
+  const before = player.MaxFireDelay;
+  player.AddCollectible(CollectibleType.SAD_ONION, 0, false);
+  const after = player.MaxFireDelay;
+  player.RemoveCollectible(CollectibleType.SAD_ONION);
+  return isSameDelay(before, after);
+}
 
-  while (previous === undefined || Math.abs(previous - current) > EPSILON) {
-    previous = current;
-    player.AddCollectible(collectible, undefined, false);
-    current = player.MaxFireDelay;
-    count += 1;
+export function computeTearCap(player: EntityPlayer, engineDelay: number): TearCap {
+  const facts = readTearFacts(player);
+  const cap = readTearCap(engineDelay, facts);
+  if (cap !== "UNKNOWN") {
+    return cap;
   }
 
-  for (let i = 0; i < count; i += 1) {
-    player.RemoveCollectible(collectible);
+  // Observed: adding and removing an item permanently boosts a Rock Bottom player.
+  if (facts.collectibleNum(CollectibleType.ROCK_BOTTOM) > 0) {
+    return "UNKNOWN";
   }
 
-  return (count === 1) ? "MAX" : current;
+  return probeIsAtCap(player) ? "MAX" : "UNKNOWN";
 }
 
 export function createTearCapProvider(
@@ -44,15 +62,6 @@ export function createTearCapProvider(
   mod: Mod,
 ): StatsPlusAPI.Provider {
   const TEXT_MAX = "MAX";
-  const TEST_COLLECTIBLES: CollectibleType[] = [
-    CollectibleType.SAD_ONION,
-    CollectibleType.NUMBER_ONE,
-    CollectibleType.WIRE_COAT_HANGER,
-    CollectibleType.TOOTH_PICKS,
-    CollectibleType.SCREW,
-    CollectibleType.BAR_OF_SOAP,
-  ];
-
   const RECOMPUTE_THROTTLE_MS = 3_000;
 
   return api.provider({
@@ -102,26 +111,12 @@ export function createTearCapProvider(
         description: "Activates when the max tear level is reached.",
       },
     },
-    computables: {
-      getTearCapTestCollectible(player: EntityPlayer): CollectibleType | undefined {
-        if (player.HasCollectible(CollectibleType.ROCK_BOTTOM)) {
-          return undefined;
-        }
-
-        return TEST_COLLECTIBLES.find((collectible) => !player.HasCollectible(collectible));
-      },
-      computeTearCap(player: EntityPlayer): TearCap {
-        const collectible = this.getTearCapTestCollectible(player);
-        if (collectible === undefined) {
-          return "UNKNOWN";
-        }
-
-        return measureTearCap(player, collectible);
-      },
-    },
     mount(ctx) {
+      // shortcut: until the first FIRE_DELAY evaluation, the current MaxFireDelay stands in; it is off with Rock Bottom or mods that change fire delay. Force a FIRE_DELAY evaluation on mount if a wrong first reading shows up.
+      let engineDelay: number | undefined;
+
       const recomputeCap = throttle(RECOMPUTE_THROTTLE_MS, (silent: boolean) => {
-        const cap = ctx.computables.computeTearCap(ctx.player);
+        const cap = computeTearCap(ctx.player, engineDelay ?? ctx.player.MaxFireDelay);
 
         ctx.state.maxFireDelay.set(cap, silent);
         ctx.conditions.isMax.setActive(cap === "MAX");
@@ -137,13 +132,19 @@ export function createTearCapProvider(
         recompute = false;
       }
 
-      function listener(entityPlayer: EntityPlayer): void {
-        if (entityPlayer.Index === ctx.player.Index) {
-          recompute = true;
+      // IMPORTANT runs before default-priority mods; Rock Bottom applies after every Lua callback (observed in game, J514). The probe stays out of here.
+      function listener(entityPlayer: EntityPlayer, cacheFlag: CacheFlag): void {
+        if (entityPlayer.Index !== ctx.player.Index) {
+          return;
         }
+
+        if (cacheFlag === CacheFlag.FIRE_DELAY) {
+          engineDelay = entityPlayer.MaxFireDelay;
+        }
+        recompute = true;
       }
 
-      mod.AddCallback(ModCallback.EVALUATE_CACHE, listener);
+      mod.AddPriorityCallback(ModCallback.EVALUATE_CACHE, CallbackPriority.IMPORTANT, listener);
       mod.AddCallback(ModCallback.POST_UPDATE, updateListener);
       recomputeCap(true);
 

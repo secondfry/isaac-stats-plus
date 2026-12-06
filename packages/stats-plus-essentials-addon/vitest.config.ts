@@ -6,5 +6,6 @@ export default defineProject({
   plugins: [tsconfigPaths()],
   test: {
     globals: true,
+    setupFiles: ["isaac-lua-polyfill"],
   },
 });
