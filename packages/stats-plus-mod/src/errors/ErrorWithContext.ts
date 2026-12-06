@@ -22,7 +22,7 @@ export class ErrorWithContext extends Error {
       return `${this.message} (${encodedContext})`;
     }
 
-    // Not tostring: tstl's Error __tostring calls debug.getinfo; the game reportedly lacks `debug` without --luadebug (unobserved).
+    // Not tostring: tstl's Error __tostring calls debug.getinfo; the game has no `debug` (seen on v1.9.7.20).
     const relatedErrorMessage = (this.relatedError instanceof ErrorWithContext)
       ? this.relatedError.getFullMessage(jsonSerializer)
       : errorMessage(this.relatedError, encode);
