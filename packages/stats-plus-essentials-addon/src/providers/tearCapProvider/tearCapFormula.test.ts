@@ -18,10 +18,12 @@ import { computeTearCap } from "~/providers/tearCapProvider/createTearCapProvide
 interface Fake {
   playerType?: P;
   weapon?: W;
+  weapons?: W[];
   items?: Partial<Record<C, number>>;
   effects?: Partial<Record<C, number>>;
   nulls?: Partial<Record<N, number>>;
   trinkets?: Partial<Record<T, number>>;
+  noTrinketEffect?: boolean;
   isCoopBaby?: boolean;
   inChallenge?: boolean;
 }
@@ -35,8 +37,8 @@ function fake(f: Fake = {}): TearFacts {
     collectibleEffectNum: (id) => f.effects?.[id] ?? 0,
     nullEffectNum: (id) => f.nulls?.[id] ?? 0,
     trinketMultiplier: (id) => f.trinkets?.[id] ?? 0,
-    hasTrinketEffect: (id) => (f.trinkets?.[id] ?? 0) > 0,
-    hasWeapon: (w) => w === (f.weapon ?? W.TEARS),
+    hasTrinketEffect: (id) => f.noTrinketEffect !== true && (f.trinkets?.[id] ?? 0) > 0,
+    hasWeapon: (w) => (f.weapons ?? [f.weapon ?? W.TEARS]).includes(w),
   };
 }
 
@@ -51,8 +53,34 @@ const AT_CAP: [string, Fake, number][] = [
   ["Jacob", { playerType: P.JACOB }, 5.0],
   ["Esau", { playerType: P.ESAU }, 5.0],
   ["Tainted Keeper", { playerType: P.KEEPER_B }, 5.0],
-  // weapon assumed
+  ["The Forgotten", { playerType: P.FORGOTTEN, weapon: W.BONE }, 11.0],
   ["Tainted Forgotten", { playerType: P.FORGOTTEN_B, weapon: W.BONE }, 11.0],
+  ["Mom's Perfume + Soy Milk", { items: { [C.MOMS_PERFUME]: 1, [C.SOY_MILK]: 1 } }, -0.0083],
+  ["Cancer + Inner Eye", { trinkets: { [T.CANCER]: 1 }, items: { [C.INNER_EYE]: 1 } }, 8.8039],
+  ["Berserk! used + Eye Drops", { effects: { [C.BERSERK]: 1 }, items: { [C.EYE_DROPS]: 1 }, weapon: W.BONE }, 5.0],
+  ["Tainted Eve + Eve's Mascara", { playerType: P.EVE_B, items: { [C.EVES_MASCARA]: 1 } }, 12.7741],
+  ["It Hurts 2 hits", { nulls: { [N.IT_HURTS]: 2 } }, 3.5455],
+  ["Luna x2", { nulls: { [N.LUNA]: 2 } }, 3.6154],
+  ["Odd Mushroom Thin x2", { items: { [C.ODD_MUSHROOM_THIN]: 2 } }, 3.0541],
+  ["Mom's Perfume x2", { items: { [C.MOMS_PERFUME]: 2 } }, 4.0],
+  ["golden Cancer", { trinkets: { [T.CANCER]: 2 } }, 3.2857],
+  ["Mom's Box + Cancer", { trinkets: { [T.CANCER]: 2 } }, 3.2857],
+  ["golden Cracked Crown", { trinkets: { [T.CRACKED_CROWN]: 2 } }, 4.0769],
+  ["Equality with unequal pickups", { trinkets: { [T.EQUALITY]: 1 }, noTrinketEffect: true }, 5.0],
+  ["Paschal Candle 1", { effects: { [C.PASCHAL_CANDLE]: 1 } }, 4.5556],
+  ["Azazel's Stump on Isaac", { trinkets: { [T.AZAZELS_STUMP]: 1 } }, 5.0],
+  ["Azazel + Brimstone", { playerType: P.AZAZEL, items: { [C.BRIMSTONE]: 1 }, weapon: W.BRIMSTONE }, 17.0],
+  ["Azazel + Haemolacria", { playerType: P.AZAZEL, items: { [C.HAEMOLACRIA]: 1 } }, 21.0],
+  ["Polyphemus + Dr. Fetus", { items: { [C.POLYPHEMUS]: 1, [C.DR_FETUS]: 1 }, weapon: W.BOMBS }, 34.7143],
+  ["Ipecac + Brimstone", { items: { [C.IPECAC]: 1, [C.BRIMSTONE]: 1 }, weapon: W.BRIMSTONE }, 17.0],
+  ["Ipecac + Technology", { items: { [C.IPECAC]: 1, [C.TECHNOLOGY]: 1 }, weapon: W.LASER }, 17.0],
+  ["Haemolacria + Dr. Fetus", { items: { [C.HAEMOLACRIA]: 1, [C.DR_FETUS]: 1 } }, 31.0],
+  ["Haemolacria + Monstro's Lung", {
+    items: { [C.HAEMOLACRIA]: 1, [C.MONSTROS_LUNG]: 1 }, weapon: W.MONSTROS_LUNG,
+  }, 67.8],
+  ["Anti-Gravity + Brimstone", { items: { [C.ANTI_GRAVITY]: 1, [C.BRIMSTONE]: 1 }, weapon: W.BRIMSTONE }, 17.0],
+  ["Tractor Beam effect only", { effects: { [C.TRACTOR_BEAM]: 1 } }, 4.0],
+  ["Odd Mushroom Thin effect only", { effects: { [C.ODD_MUSHROOM_THIN]: 1 } }, 3.4776],
   ["Tainted Lazarus", { playerType: P.LAZARUS_B }, 5.0],
   ["Eye Drops", { items: { [C.EYE_DROPS]: 1 } }, 4.0],
   ["Cancer", { trinkets: { [T.CANCER]: 1 } }, 4.0],
@@ -108,6 +136,21 @@ const BELOW_CAP: [string, Fake, number, number][] = [
   ["Haemolacria", { items: { [C.HAEMOLACRIA]: 1 } }, 31.0, 21.0],
   ["Berserk!", { effects: { [C.BERSERK]: 1 }, weapon: W.BONE }, 7.9189, 5.6667],
   ["Almond Milk", { items: { [C.ALMOND_MILK]: 1 } }, 1.75, 0.5],
+  ["Mom's Perfume + Soy Milk", { items: { [C.MOMS_PERFUME]: 1, [C.SOY_MILK]: 1 } }, 0.6901, -0.0083],
+  ["Cancer + Inner Eye", { trinkets: { [T.CANCER]: 1 }, items: { [C.INNER_EYE]: 1 } }, 14.7819, 8.8039],
+  ["Berserk! used + Eye Drops", {
+    effects: { [C.BERSERK]: 1 }, items: { [C.EYE_DROPS]: 1 }, weapon: W.BONE,
+  }, 7.25, 5.0],
+  ["Tainted Eve + Eve's Mascara", { playerType: P.EVE_B, items: { [C.EVES_MASCARA]: 1 } }, 36.7648, 12.7741],
+  ["Azazel + Brimstone", { playerType: P.AZAZEL, items: { [C.BRIMSTONE]: 1 }, weapon: W.BRIMSTONE }, 26.8786, 17.0],
+  ["Azazel + Haemolacria", { playerType: P.AZAZEL, items: { [C.HAEMOLACRIA]: 1 } }, 27.5857, 21.0],
+  ["Polyphemus + Dr. Fetus", { items: { [C.POLYPHEMUS]: 1, [C.DR_FETUS]: 1 }, weapon: W.BOMBS }, 64.4762, 34.7143],
+  ["Haemolacria + Dr. Fetus", { items: { [C.HAEMOLACRIA]: 1, [C.DR_FETUS]: 1 } }, 41.0, 31.0],
+  ["Haemolacria + Monstro's Lung", {
+    items: { [C.HAEMOLACRIA]: 1, [C.MONSTROS_LUNG]: 1 }, weapon: W.MONSTROS_LUNG,
+  }, 89.3, 67.8],
+  ["The Forgotten", { playerType: P.FORGOTTEN, weapon: W.BONE }, 21.0, 11.0],
+  ["Tainted Forgotten", { playerType: P.FORGOTTEN_B, weapon: W.BONE }, 21.0, 11.0],
 ];
 
 describe("tear cap formula", () => {
@@ -130,6 +173,8 @@ describe("tear cap formula", () => {
 describe("unmodelled triggers", () => {
   it.each<[string, Fake]>([
     ["D8 held", { items: { [C.D8]: 1 } }],
+    ["D8 used then removed", { effects: { [C.D8]: 1 } }],
+    ["Brittle Bones held", { items: { [C.BRITTLE_BONES]: 1 } }],
     ["Zodiac held", { items: { [C.ZODIAC]: 1 } }],
     ["Kidney Stone held", { items: { [C.KIDNEY_STONE]: 1 } }],
     ["Blood Rights effect", { effects: { [C.BLOOD_RIGHTS]: 1 } }],

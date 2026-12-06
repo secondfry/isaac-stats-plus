@@ -6,7 +6,9 @@ import {
   WeaponType,
 } from "isaac-typescript-definitions";
 
-// Each single-item value was observed at the cap in game (Repentance+ J514). Assumed until a session covers them: the step order between items, HasWeaponType results and the weapon conditions, counts above 1, golden trinket multipliers, Equality's HasTrinketEffect, Azazel's Stump, the Inner Eye effect.
+// Every step, its order, the weapon conditions, counts above 1 and golden trinkets were observed at the cap in game (Repentance+ J514).
+// Still assumed: Equality needs HasTrinketEffect (unequal pickups gave no effect, equal ones gave +2), and the Inner Eye collectible effect counts like the item (only Reverse Hanged Man's null was observed).
+// Held Tractor Beam / Odd Mushroom Thin plus their effect at once was not observed; each alone was.
 
 /** What the formula needs to know about a player; the adapter reads it from the game, tests fake it. */
 export interface TearFacts {
@@ -33,10 +35,16 @@ const CROWN_FLOOR = 30 / 11;
 
 type TriggerKind = "HELD" | "EFFECT";
 
-/** Items whose fire-rate term the formula cannot read (D8's rolled multiplier) or that no session has triggered yet (Milk!, Camo Undies, Brittle Bones, Experimental Treatment, Purity, TMTRAINER showed no effect in the J514 tests). */
+/**
+ * Items whose fire-rate term the formula cannot read (D8: rolled multiplier, outlasts the item; Brittle Bones:
+ * +0.4 tears per broken bone heart, counter not readable) or that no session has triggered yet (Milk!, Camo Undies,
+ * Experimental Treatment, Purity, TMTRAINER showed no effect in the J514 tests).
+ */
 const UNMODELLED_TRIGGERS: readonly (readonly [TriggerKind, CollectibleType])[] = [
   ["EFFECT", CollectibleType.BLOOD_RIGHTS],
+  // shortcut: a D8 multiplier can outlast both the item and its effect (seen after D4), so then it is caught only when tears beat the computed cap; upgrade by remembering a D8 use per run if a wrong cap shows.
   ["HELD", CollectibleType.D8],
+  ["EFFECT", CollectibleType.D8],
   ["HELD", CollectibleType.EXPERIMENTAL_TREATMENT],
   ["HELD", CollectibleType.VOID],
   ["HELD", CollectibleType.BRITTLE_BONES],
@@ -91,10 +99,10 @@ function flatTears(facts: TearFacts): number {
   return (0.5 * halves)
     + facts.trinketMultiplier(TrinketType.CANCER)
     + (effects(CollectibleType.DARK_PRINCES_CROWN) > 0 ? 2 : 0)
-    + num(CollectibleType.TRACTOR_BEAM)
+    + num(CollectibleType.TRACTOR_BEAM) + effects(CollectibleType.TRACTOR_BEAM)
     + (1.5 * facts.nullEffectNum(NullItemID.REVERSE_EMPRESS))
     + (0.75 * effects(CollectibleType.WAVY_CAP))
-    + stacked(num(CollectibleType.ODD_MUSHROOM_THIN), 0.7, 1)
+    + stacked(num(CollectibleType.ODD_MUSHROOM_THIN) + effects(CollectibleType.ODD_MUSHROOM_THIN), 0.7, 1)
     + (facts.hasTrinketEffect(TrinketType.EQUALITY) ? 2 * facts.trinketMultiplier(TrinketType.EQUALITY) : 0)
     + (facts.hasWeapon(WeaponType.BRIMSTONE) ? 0 : num(CollectibleType.ANTI_GRAVITY))
     + stacked(facts.nullEffectNum(NullItemID.IT_HURTS), 0.4, 0.8)
