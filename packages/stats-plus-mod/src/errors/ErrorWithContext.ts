@@ -1,4 +1,4 @@
-import type { JsonSerializer } from "~/types/JsonSerializer";
+import type { JsonSerializer } from "~/jsonSerializer";
 import { tryCatch } from "~/util/functional/tryCatch";
 
 export class ErrorWithContext extends Error {

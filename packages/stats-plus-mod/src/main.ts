@@ -1,33 +1,72 @@
 import { registerEssentialsAddon } from "@isaac-stats-plus/essentials-addon";
 import * as json from "json";
-import { ApplicationLifecycleManager } from "~/services/ApplicationLifecycleManager";
-import { APPLICATION_CONTAINER } from "~/app/APPLICATION_CONTAINER";
+import { ModLifecycle } from "~/ModLifecycle";
+import { API } from "~/extension/API";
+import { ExtensionRegistry } from "~/extension/ExtensionRegistry";
+import { ConfigService } from "~/config/ConfigService";
+import { GameService } from "~/GameService";
+import { LoadoutService } from "~/loadout/LoadoutService";
+import { MENU_SECTIONS } from "~/menu/menuSections";
+import { ModCallbackService } from "~/ModCallbackService";
+import { ModConfigMenuService } from "~/menu/ModConfigMenuService";
+import { PlayerService } from "~/players/PlayerService";
+import { Renderer } from "~/render/Renderer";
+import { StatPositions } from "~/render/StatPositions";
+import { TimeProvider } from "~/render/TimeProvider";
+import { StatValues } from "~/stats/StatValues";
 import { registerCoreAddon } from "~/core/registerCoreAddon";
-import { injectionTokenEntityMapping } from "~/app/ioc/injectionTokenEntityMapping";
-import { InjectionToken } from "~/app/ioc/InjectionToken";
 import { Logger } from "~/Logger";
 
+// Composition root: every service is built here, once (spec 4.1).
 try {
-  Object.entries(injectionTokenEntityMapping).forEach(([token, resolver]) => {
-    APPLICATION_CONTAINER.register(token as unknown as InjectionToken, resolver);
-  });
-
   const logger = Logger.for("main");
+  const mod = RegisterMod("stats-plus", 1);
+  const game = Game();
 
   logger.debug("Registering the core addon...");
-  registerCoreAddon(APPLICATION_CONTAINER.resolve(InjectionToken.ModAPI));
-  logger.debug("Core addon registered.");
+  registerCoreAddon(mod);
 
   logger.debug("Registering the essentials addon...");
-  registerEssentialsAddon(
-    APPLICATION_CONTAINER.resolve(InjectionToken.ModAPI),
-    json, // For some reason it won't work with the value of InjectionToken.JsonSerializer
-  );
-  logger.debug("Essentials addon registered.");
+  registerEssentialsAddon(mod, json);
 
-  logger.debug("Setting up ApplicationLifecycleManager...");
-  APPLICATION_CONTAINER.resolve(ApplicationLifecycleManager).setup();
-  logger.debug("ApplicationLifecycleManager ready.");
+  // eslint-disable-next-line prefer-const -- the services below need a reload hook before the lifecycle exists.
+  let lifecycle: ModLifecycle | undefined;
+  const requestReload = (): void => lifecycle?.requestReload();
+
+  const modCallbacks = new ModCallbackService(mod);
+  const registry = new ExtensionRegistry(modCallbacks);
+  const configService = new ConfigService(mod, requestReload);
+  const timeProvider = new TimeProvider(modCallbacks, game, Isaac);
+  const playerService = new PlayerService(Isaac, game, modCallbacks, requestReload);
+  const gameService = new GameService(modCallbacks, Isaac);
+  const statValues = new StatValues(modCallbacks, timeProvider, playerService);
+  const loadoutService = new LoadoutService({ registry, configService, timeProvider }, playerService);
+  const menuService = new ModConfigMenuService(
+    modCallbacks,
+    () => ModConfigMenu,
+    { configService, registry },
+    MENU_SECTIONS,
+  );
+  const positions = new StatPositions(Isaac, game, playerService, configService, gameService);
+  const renderer = new Renderer(
+    game,
+    modCallbacks,
+    timeProvider,
+    playerService,
+    configService,
+    loadoutService,
+    statValues,
+    positions,
+  );
+  const api = new API(mod, Isaac, modCallbacks, registry, requestReload);
+
+  lifecycle = new ModLifecycle({
+    modCallbacks, api, configService, menuService, playerService, gameService, statValues, loadoutService, renderer,
+  });
+
+  logger.debug("Setting up the mod lifecycle...");
+  lifecycle.setup();
+  logger.debug("Mod lifecycle ready.");
 } catch (e: any) {
   Isaac.DebugString(`(FATAL) [Stats+] Uncaught error: "${e?.message ?? e}"`);
   throw e;

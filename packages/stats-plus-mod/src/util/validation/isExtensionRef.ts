@@ -1,5 +1,5 @@
 import type * as StatsPlusAPI from "@isaac-stats-plus/api";
-import type { Unvalidated } from "~/types/validation/Unvalidated";
+import type { Unvalidated } from "~/util/Unvalidated";
 
 export function isExtensionRef(ref: unknown): ref is StatsPlusAPI.ExtensionRef {
   return (

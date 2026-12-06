@@ -1,9 +1,5 @@
-import type { JsonSerializer } from "~/types/JsonSerializer";
-import { Transient } from "~/app/ioc/decorators/Transient";
-import { Inject } from "~/app/ioc/decorators/Inject";
 import { ErrorWithContext } from "~/errors/ErrorWithContext";
-import { APPLICATION_CONTAINER } from "~/app/APPLICATION_CONTAINER";
-import { InjectionToken } from "~/app/ioc/InjectionToken";
+import { jsonSerializer } from "~/jsonSerializer";
 import { tryCatch } from "~/util/functional/tryCatch";
 
 export enum LogLevel {
@@ -13,7 +9,6 @@ export enum LogLevel {
   Error = 3,
 }
 
-@Transient()
 export class Logger {
   public static readonly AVAILABLE_LOG_LEVELS: LogLevel[] = [
     LogLevel.Debug,
@@ -26,76 +21,66 @@ export class Logger {
   private static readonly LOG_TO_CONSOLE_DEVELOPMENT_FLAG = false;
 
   private static readonly LOG_MESSAGE_PREFIX = "Stats+";
-  private static readonly DEFAULT_NAMESPACE = "?";
 
-  public static for(id: string): Logger {
-    const logger = APPLICATION_CONTAINER.resolve(Logger);
-    logger.setNamespace(id);
+  /** Until a config is loaded, everything is written. */
+  private static minimumLevel = LogLevel.Debug;
 
-    return logger;
+  public static for(nameSpace: string): Logger {
+    return new Logger(nameSpace);
   }
 
-  private nameSpace = Logger.DEFAULT_NAMESPACE;
-
-  public constructor(
-    @Inject(InjectionToken.IsaacAPI) private readonly isaac: typeof Isaac,
-    @Inject(InjectionToken.JsonSerializer) private readonly jsonSerializer: JsonSerializer,
-  ) {}
-
-  public setNamespace(nameSpace: string): void {
-    this.nameSpace = nameSpace;
+  /** Called by the config owner whenever the loaded config changes. */
+  public static setMinimumLevel(level: LogLevel): void {
+    Logger.minimumLevel = level;
   }
+
+  private constructor(private readonly nameSpace: string) {}
 
   public debug(message: string, context?: Record<keyof never, unknown>): void {
-    this.logMessage(LogLevel.Debug, this.getFullMessage("DEBUG", message, context));
+    this.log(LogLevel.Debug, "DEBUG", message, context);
   }
 
   public info(message: string, context?: Record<keyof never, unknown>): void {
-    this.logMessage(LogLevel.Info, this.getFullMessage("INFO", message, context));
+    this.log(LogLevel.Info, "INFO", message, context);
   }
 
   public warn(message: string, context?: Record<keyof never, unknown>): void {
-    this.logMessage(LogLevel.Warn, this.getFullMessage("WARN", message, context));
+    this.log(LogLevel.Warn, "WARN", message, context);
   }
 
   public error(errorMessage: string, relatedError?: any, context?: Record<keyof never, unknown>): void {
     const message = (relatedError === undefined)
       ? errorMessage
-      : new ErrorWithContext(errorMessage, context ?? {}, relatedError).getFullMessage(this.jsonSerializer);
+      : new ErrorWithContext(errorMessage, context ?? {}, relatedError).getFullMessage(jsonSerializer);
 
-    this.logMessage(LogLevel.Error, this.getFullMessage("ERROR", message));
+    this.log(LogLevel.Error, "ERROR", message);
+  }
+
+  private log(level: LogLevel, levelName: string, message: string, context?: object): void {
+    if (Logger.minimumLevel > level) {
+      return;
+    }
+
+    const fullMessage = this.getFullMessage(levelName, message, context);
+    Isaac.DebugString(fullMessage);
+
+    if (Logger.LOG_TO_CONSOLE_DEVELOPMENT_FLAG) {
+      // eslint-disable-next-line no-console
+      console.log(fullMessage);
+    }
   }
 
   private getFullMessage(levelName: string, baseMessage: string, context?: object): string {
     const messageWithoutContext = `(${levelName}) [${Logger.LOG_MESSAGE_PREFIX}@${this.nameSpace}] ${baseMessage}`;
-
     if (context === undefined) {
       return messageWithoutContext;
     }
 
     const encodedContext = tryCatch(
-      () => this.jsonSerializer.encode(context),
+      () => jsonSerializer.encode(context),
       () => "(context encode error)",
     );
 
     return `${messageWithoutContext} | ${encodedContext}`;
-  }
-
-  private logMessage(level: LogLevel, message: string): void {
-    const minimumLogLevel = APPLICATION_CONTAINER
-      .resolve(InjectionToken.ConfigService)
-      .getConfig()
-      ?.getLogLevel() ?? LogLevel.Debug;
-
-    if (minimumLogLevel > level) {
-      return;
-    }
-
-    this.isaac.DebugString(message);
-
-    if (Logger.LOG_TO_CONSOLE_DEVELOPMENT_FLAG) {
-      // eslint-disable-next-line no-console
-      console.log(message);
-    }
   }
 }
