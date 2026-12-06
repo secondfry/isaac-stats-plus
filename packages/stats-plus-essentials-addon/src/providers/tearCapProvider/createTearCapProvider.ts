@@ -42,7 +42,7 @@ function probeIsAtCap(player: EntityPlayer): boolean {
   return isSameDelay(before, after);
 }
 
-export function computeTearCap(player: EntityPlayer, engineDelay: number): TearCap {
+export function readPlayerTearCap(player: EntityPlayer, engineDelay: number): TearCap {
   const facts = readTearFacts(player);
   const hasRockBottom = facts.collectibleNum(CollectibleType.ROCK_BOTTOM) > 0;
   const cap = readTearCap(engineDelay, facts);
@@ -119,8 +119,8 @@ export function createTearCapProvider(
       },
     },
     computables: {
-      computeTearCap(player: EntityPlayer, engineDelay: number): TearCap {
-        return computeTearCap(player, engineDelay);
+      computeTearCap(player: EntityPlayer, engineDelay?: number): TearCap {
+        return readPlayerTearCap(player, engineDelay ?? player.MaxFireDelay);
       },
     },
     mount(ctx) {
@@ -128,7 +128,7 @@ export function createTearCapProvider(
       let engineDelay: number | undefined;
 
       const recomputeCap = throttle(RECOMPUTE_THROTTLE_MS, (silent: boolean) => {
-        const cap = ctx.computables.computeTearCap(ctx.player, engineDelay ?? ctx.player.MaxFireDelay);
+        const cap = ctx.computables.computeTearCap(ctx.player, engineDelay);
 
         ctx.state.maxFireDelay.set(cap, silent);
         ctx.conditions.isMax.setActive(cap === "MAX");
@@ -144,8 +144,8 @@ export function createTearCapProvider(
         recompute = false;
       }
 
-      // IMPORTANT reads the fire delay before default-priority mods and Rock Bottom change it (Rock Bottom observed in game, J514); the probe stays out of here.
-      // undecided: whether the cap follows other mods' tears changes; for now it is the game's own cap.
+      // IMPORTANT: the engine's own fire delay, before Rock Bottom applies its kept best (observed in game, J514); the probe stays out of here.
+      // shortcut: other mods' tears changes are missed at IMPORTANT (Sewing Machine's Holy Fart read 5.0 here, 1.25 real, J514), so the cap ignores them; the next PR follows them.
       function listener(entityPlayer: EntityPlayer, cacheFlag: CacheFlag): void {
         if (entityPlayer.Index !== ctx.player.Index) {
           return;

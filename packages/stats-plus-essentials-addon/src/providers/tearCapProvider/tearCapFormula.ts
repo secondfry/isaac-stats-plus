@@ -6,7 +6,7 @@ import {
   WeaponType,
 } from "isaac-typescript-definitions";
 
-// Each step's value was observed at the cap in game (Repentance+ J514); the tests hold every observed setup.
+// Each step is fitted to MaxFireDelay values observed at the cap in game (Repentance+ J514); the tests hold every observed setup.
 // unobserved: step order no tested pair spans (Cracked Crown after Eye Drops, Berserk! or Bloody Gust after a milk or Reverse Chariot, Haemolacria after Ipecac).
 // unobserved: weapon Fetus (Polyphemus, Haemolacria), Ipecac with Monstro's Lung, Azazel's Stump's /1.25, counts above 1 for Tractor Beam, Anti-Gravity, Reverse Empress and Paschal Candle, Bloody Gust past 3 hits.
 // unobserved: Equality needs HasTrinketEffect (unequal pickups gave no term, equal ones +2), the Inner Eye collectible effect counts like the item (only Reverse Hanged Man's null was seen), Tractor Beam or Odd Mushroom Thin held and active at once (each alone was seen).
@@ -91,7 +91,7 @@ export function isFormulaKnown(facts: TearFacts): boolean {
   return true;
 }
 
-/** n > 0 gives a base plus a per-count bonus. */
+/** The first count gives base + per and each further one per: the fit to the caps observed at counts 1 and 2 (It Hurts, Luna, Odd Mushroom). */
 function stacked(n: number, per: number, base: number): number {
   return n > 0 ? (n * per) + base : 0;
 }

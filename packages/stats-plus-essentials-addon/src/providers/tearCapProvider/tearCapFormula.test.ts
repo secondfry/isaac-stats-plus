@@ -3,6 +3,7 @@ import {
   CollectibleType as C,
   NullItemID as N,
   PlayerType as P,
+  PlayerVariant,
   TrinketType as T,
   WeaponType as W,
 } from "isaac-typescript-definitions";
@@ -13,7 +14,7 @@ import {
   tearsToFireDelay,
   type TearFacts,
 } from "~/providers/tearCapProvider/tearCapFormula";
-import { computeTearCap } from "~/providers/tearCapProvider/createTearCapProvider";
+import { readPlayerTearCap } from "~/providers/tearCapProvider/createTearCapProvider";
 
 interface Fake {
   playerType?: P;
@@ -193,7 +194,7 @@ describe("unmodelled triggers", () => {
   });
 });
 
-describe("computeTearCap fallback", () => {
+describe("readPlayerTearCap fallback", () => {
   beforeEach(() => {
     vi.stubGlobal("Isaac", { GetChallenge: () => 0 });
   });
@@ -207,7 +208,7 @@ describe("computeTearCap fallback", () => {
   function fakePlayer(items: Partial<Record<C, number>>): FakePlayer {
     return {
       MaxFireDelay: 5,
-      Variant: 0,
+      Variant: PlayerVariant.PLAYER,
       IsCoopGhost: () => false,
       GetPlayerType: () => P.ISAAC,
       GetCollectibleNum: (id: C) => items[id] ?? 0,
@@ -225,19 +226,19 @@ describe("computeTearCap fallback", () => {
 
   it("Rock Bottom with D8 shows no cap and adds nothing", () => {
     const player = fakePlayer({ [C.ROCK_BOTTOM]: 1, [C.D8]: 1 });
-    expect(computeTearCap(player, 5)).toBe("UNKNOWN");
+    expect(readPlayerTearCap(player, 5)).toBe("UNKNOWN");
     expect(player.AddCollectible).not.toHaveBeenCalled();
   });
 
   it("Rock Bottom whose kept delay reached the cap shows MAX", () => {
     const player = fakePlayer({ [C.ROCK_BOTTOM]: 1 });
-    expect(computeTearCap(player, 10)).toBe("MAX");
+    expect(readPlayerTearCap(player, 10)).toBe("MAX");
     expect(player.AddCollectible).not.toHaveBeenCalled();
   });
 
   it("D8 without Rock Bottom probes one Sad Onion", () => {
     const player = fakePlayer({ [C.D8]: 1 });
-    expect(computeTearCap(player, 5)).toBe("MAX");
+    expect(readPlayerTearCap(player, 5)).toBe("MAX");
     expect(player.AddCollectible).toHaveBeenCalledOnce();
     expect(player.AddCollectible).toHaveBeenCalledWith(C.SAD_ONION, 0, false);
     expect(player.RemoveCollectible).toHaveBeenCalledOnce();
