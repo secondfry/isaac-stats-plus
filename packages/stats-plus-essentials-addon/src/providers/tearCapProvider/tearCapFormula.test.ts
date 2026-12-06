@@ -18,7 +18,6 @@ import { computeTearCap } from "~/providers/tearCapProvider/createTearCapProvide
 interface Fake {
   playerType?: P;
   weapon?: W;
-  weapons?: W[];
   items?: Partial<Record<C, number>>;
   effects?: Partial<Record<C, number>>;
   nulls?: Partial<Record<N, number>>;
@@ -38,7 +37,7 @@ function fake(f: Fake = {}): TearFacts {
     nullEffectNum: (id) => f.nulls?.[id] ?? 0,
     trinketMultiplier: (id) => f.trinkets?.[id] ?? 0,
     hasTrinketEffect: (id) => f.noTrinketEffect !== true && (f.trinkets?.[id] ?? 0) > 0,
-    hasWeapon: (w) => (f.weapons ?? [f.weapon ?? W.TEARS]).includes(w),
+    hasWeapon: (w) => w === (f.weapon ?? W.TEARS),
   };
 }
 
@@ -74,6 +73,7 @@ const AT_CAP: [string, Fake, number][] = [
   ["Polyphemus + Dr. Fetus", { items: { [C.POLYPHEMUS]: 1, [C.DR_FETUS]: 1 }, weapon: W.BOMBS }, 34.7143],
   ["Ipecac + Brimstone", { items: { [C.IPECAC]: 1, [C.BRIMSTONE]: 1 }, weapon: W.BRIMSTONE }, 17.0],
   ["Ipecac + Technology", { items: { [C.IPECAC]: 1, [C.TECHNOLOGY]: 1 }, weapon: W.LASER }, 17.0],
+  // weapon not recorded; only Tears matches 31.0
   ["Haemolacria + Dr. Fetus", { items: { [C.HAEMOLACRIA]: 1, [C.DR_FETUS]: 1 } }, 31.0],
   ["Haemolacria + Monstro's Lung", {
     items: { [C.HAEMOLACRIA]: 1, [C.MONSTROS_LUNG]: 1 }, weapon: W.MONSTROS_LUNG,
@@ -145,6 +145,7 @@ const BELOW_CAP: [string, Fake, number, number][] = [
   ["Azazel + Brimstone", { playerType: P.AZAZEL, items: { [C.BRIMSTONE]: 1 }, weapon: W.BRIMSTONE }, 26.8786, 17.0],
   ["Azazel + Haemolacria", { playerType: P.AZAZEL, items: { [C.HAEMOLACRIA]: 1 } }, 27.5857, 21.0],
   ["Polyphemus + Dr. Fetus", { items: { [C.POLYPHEMUS]: 1, [C.DR_FETUS]: 1 }, weapon: W.BOMBS }, 64.4762, 34.7143],
+  // weapon not recorded; only Tears matches 31.0
   ["Haemolacria + Dr. Fetus", { items: { [C.HAEMOLACRIA]: 1, [C.DR_FETUS]: 1 } }, 41.0, 31.0],
   ["Haemolacria + Monstro's Lung", {
     items: { [C.HAEMOLACRIA]: 1, [C.MONSTROS_LUNG]: 1 }, weapon: W.MONSTROS_LUNG,

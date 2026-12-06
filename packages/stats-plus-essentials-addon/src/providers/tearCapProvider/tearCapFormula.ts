@@ -37,7 +37,7 @@ type TriggerKind = "HELD" | "EFFECT";
 
 /**
  * Items whose fire-rate term the formula cannot read (D8: rolled multiplier, outlasts the item; Brittle Bones:
- * +0.4 tears per broken bone heart, counter not readable) or that no session has triggered yet (Milk!, Camo Undies,
+ * +0.4 tears per broken bone heart, observed in game (J514), counter not readable) or that no session has triggered yet (Milk!, Camo Undies,
  * Experimental Treatment, Purity, TMTRAINER showed no effect in the J514 tests).
  */
 const UNMODELLED_TRIGGERS: readonly (readonly [TriggerKind, CollectibleType])[] = [
