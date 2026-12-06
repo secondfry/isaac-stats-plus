@@ -49,7 +49,7 @@ export function computeTearCap(player: EntityPlayer, engineDelay: number): TearC
     return cap;
   }
 
-  // Observed: adding and removing an item permanently boosts a Rock Bottom player.
+  // Adding and removing an item permanently boosts a Rock Bottom player (observed in game, J514).
   if (facts.collectibleNum(CollectibleType.ROCK_BOTTOM) > 0) {
     return "UNKNOWN";
   }

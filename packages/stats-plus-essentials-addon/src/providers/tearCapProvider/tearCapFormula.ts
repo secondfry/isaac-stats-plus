@@ -42,7 +42,7 @@ type TriggerKind = "HELD" | "EFFECT";
  */
 const UNMODELLED_TRIGGERS: readonly (readonly [TriggerKind, CollectibleType])[] = [
   ["EFFECT", CollectibleType.BLOOD_RIGHTS],
-  // shortcut: a D8 multiplier can outlast both the item and its effect (seen after D4), so then it is caught only when tears beat the computed cap; upgrade by remembering a D8 use per run if a wrong cap shows.
+  // shortcut: a D8 multiplier can outlast both the item and its effect (seen after D4, J514), so then it is caught only when tears beat the computed cap; upgrade by remembering a D8 use per run if a wrong cap shows.
   ["HELD", CollectibleType.D8],
   ["EFFECT", CollectibleType.D8],
   ["HELD", CollectibleType.EXPERIMENTAL_TREATMENT],
@@ -79,9 +79,16 @@ export function isFormulaKnown(facts: TearFacts): boolean {
     return false;
   }
 
-  return !UNMODELLED_TRIGGERS.some(([kind, id]) => (
-    kind === "HELD" ? facts.collectibleNum(id) > 0 : facts.collectibleEffectNum(id) > 0
-  ));
+  // a plain loop: Array.some would pull __TS__ArraySome from the shared, name-cached lualib_bundle
+  // eslint-disable-next-line no-restricted-syntax
+  for (const [kind, id] of UNMODELLED_TRIGGERS) {
+    const count = kind === "HELD" ? facts.collectibleNum(id) : facts.collectibleEffectNum(id);
+    if (count > 0) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 /** n > 0 gives a base plus a per-count bonus. */
