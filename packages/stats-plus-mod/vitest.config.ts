@@ -7,6 +7,8 @@ export default defineProject({
   resolve: {
     alias: {
       json: "./src/testing/jsonStub.ts",
+      // Its CommonJS dist cannot require isaac-typescript-definitions 43, which ships ESM as .js.
+      "@isaac-stats-plus/essentials-addon": "../stats-plus-essentials-addon/src/index.ts",
     },
   },
   test: {

@@ -10,6 +10,7 @@ describe("toFixed", () => {
     expect(toFixed(14.659317, 4)).toBe(14.6593);
     expect(toFixed(-5.4, 0)).toBe(-5);
     expect(toFixed(-5.6, 0)).toBe(-5);
+    expect(toFixed(0, 2)).toBe(0);
     expect(toFixed(Infinity, 4)).toBe(Infinity);
     expect(toFixed(-Infinity, 0)).toBe(-Infinity);
   });

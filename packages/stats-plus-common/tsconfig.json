@@ -9,7 +9,8 @@
   },
   "compilerOptions": {
     "outDir": "./dist/",
-    "baseUrl": "./src",
+    "rootDir": "./src",
+    "paths": { "~/*": ["./src/*"] },
     "types": [
       "@typescript-to-lua/language-extensions",
       "isaac-typescript-definitions",
