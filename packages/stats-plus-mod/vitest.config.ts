@@ -4,6 +4,11 @@ import tsconfigPaths from "vite-tsconfig-paths";
 // eslint-disable-next-line import/no-default-export
 export default defineProject({
   plugins: [tsconfigPaths()],
+  resolve: {
+    alias: {
+      json: "./src/testing/jsonStub.ts",
+    },
+  },
   test: {
     globals: true,
     setupFiles: [

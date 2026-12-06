@@ -14,12 +14,12 @@ export function createToggledViaDropButtonCondition(
       let pressed = false;
 
       const listener = (): undefined => {
-        if (pressed && !Input.IsActionPressed(ButtonAction.DROP, ctx.player.ControllerIndex)) {
+        if (!Input.IsActionPressed(ButtonAction.DROP, ctx.player.ControllerIndex)) {
           pressed = false;
           return;
         }
 
-        if (pressed || Game().IsPaused() || !Input.IsActionPressed(ButtonAction.DROP, ctx.player.ControllerIndex)) {
+        if (pressed || Game().IsPaused()) {
           return;
         }
 
