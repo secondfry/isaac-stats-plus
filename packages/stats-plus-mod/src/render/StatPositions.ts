@@ -55,7 +55,8 @@ export class StatPositions {
       y += 9;
     }
 
-    if (this.isaac.GetPlayer(0).GetPlayerType() === PlayerType.JACOB) {
+    // unobserved: ITD documents GetPlayer as returning undefined before any player exists.
+    if ((this.isaac.GetPlayer(0) as EntityPlayer | undefined)?.GetPlayerType() === PlayerType.JACOB) {
       y += 16;
     }
 

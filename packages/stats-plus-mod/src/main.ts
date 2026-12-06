@@ -45,7 +45,7 @@ try {
   const loadoutService = new LoadoutService({ registry, configService, timeProvider }, playerService);
   const menuService = new ModConfigMenuService(
     modCallbacks,
-    () => ModConfigMenu,
+    () => ((MCM?.AddSetting !== undefined) ? MCM : ModConfigMenu),
     { configService, registry },
     MENU_SECTIONS,
   );
