@@ -8,6 +8,7 @@ import { collectibleMultipliers } from "~/providers/damageMultiplierProvider/dat
 import { trinketMultipliers } from "~/providers/damageMultiplierProvider/data/trinketMultipliers";
 import { DAMAGE_MULTIPLIER_PROVIDER_ID } from "~/essentialsAddonConstants";
 import { D8Tracker } from "~/common/D8Tracker";
+import { withPlayerEntry } from "~/common/withPlayerEntry";
 import { throttle } from "~/throttle";
 import { NEUTRAL_MULTIPLIER, formatMultiplier, multiplierChange } from "~/common/multiplierDisplay";
 
@@ -153,9 +154,12 @@ export function createDamageMultiplierProvider(
             return;
           }
 
-          const d8Multipliers = ctx.state.d8Multipliers.current();
-          d8Multipliers[ctx.playerIndex] = d8Tracker.getMultiplier();
-          ctx.state.d8Multipliers.set(d8Multipliers);
+          ctx.state.d8Multipliers.set(withPlayerEntry(
+            ctx.state.d8Multipliers.current(),
+            ctx.playerIndex,
+            d8Tracker.getMultiplier(),
+            () => NEUTRAL_MULTIPLIER,
+          ));
 
           recomputeMultiplier();
         },
