@@ -48,7 +48,7 @@ export class Logger {
     this.log(LogLevel.Warn, "WARN", message, context);
   }
 
-  public error(errorMessage: string, relatedError?: any, context?: Record<keyof never, unknown>): void {
+  public error(errorMessage: string, relatedError?: unknown, context?: Record<keyof never, unknown>): void {
     const message = (relatedError === undefined)
       ? errorMessage
       : new ErrorWithContext(errorMessage, context ?? {}, relatedError).getFullMessage(jsonSerializer);

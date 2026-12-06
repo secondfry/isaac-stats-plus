@@ -1,6 +1,7 @@
 import type * as StatsPlusAPI from "@isaac-stats-plus/api";
 import type { CollectibleType, TrinketType } from "isaac-typescript-definitions";
 import type * as jsonModule from "json";
+import { errorMessage } from "@isaac-stats-plus/common";
 import { ModCallback } from "isaac-typescript-definitions";
 import { characterMultipliers } from "~/providers/damageMultiplierProvider/data/characterMultipliers";
 import { collectibleMultipliers } from "~/providers/damageMultiplierProvider/data/collectibleMultipliers";
@@ -128,7 +129,9 @@ export function createDamageMultiplierProvider(
           ctx.conditions.isMultiplierNeutral.setActive(totalMultiplier === NEUTRAL_MULTIPLIER);
           ctx.conditions.isMultiplierAltered.setActive(totalMultiplier !== characterMultiplier);
         } catch (e) {
-          Isaac.DebugString(`Error during damage multiplier recomputation: ${json.encode(e)}`);
+          Isaac.DebugString(
+            `Error during damage multiplier recomputation: ${errorMessage(e, (value) => json.encode(value))}`,
+          );
         }
       }
 

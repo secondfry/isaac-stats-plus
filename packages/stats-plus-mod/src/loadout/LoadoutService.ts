@@ -29,7 +29,7 @@ export class LoadoutService {
       .forEach((slot) => {
         try {
           this.slots.set(slotKey(slot), this.mount(slot));
-        } catch (e: any) {
+        } catch (e) {
           throw new ErrorWithContext("Error during loadout entry creation.", {
             playerIndex: slot.player.index,
             stat: slot.stat,
