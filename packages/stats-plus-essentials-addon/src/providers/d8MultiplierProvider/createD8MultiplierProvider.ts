@@ -2,6 +2,7 @@ import type * as StatsPlusAPI from "@isaac-stats-plus/api";
 import type * as jsonModule from "json";
 import { D8_MULTIPLIER_PROVIDER_ID } from "~/essentialsAddonConstants";
 import { D8Tracker } from "~/common/D8Tracker";
+import { withPlayerEntry } from "~/common/withPlayerEntry";
 import { NEUTRAL_MULTIPLIER, formatMultiplier, multiplierChange } from "~/common/multiplierDisplay";
 
 export function createD8MultiplierProvider(
@@ -61,10 +62,9 @@ export function createD8MultiplierProvider(
       }
 
       if (ctx.state.multipliers.current()[ctx.playerIndex] === undefined) {
-        const players = Array.from(ctx.state.multipliers.current());
-        players[ctx.playerIndex] = new Map();
-
-        ctx.state.multipliers.set(players);
+        ctx.state.multipliers.set(
+          withPlayerEntry(ctx.state.multipliers.current(), ctx.playerIndex, new Map(), () => new Map()),
+        );
       }
 
       const tracker = new D8Tracker(
@@ -76,12 +76,11 @@ export function createD8MultiplierProvider(
         ctx.state.multipliers.current()[ctx.playerIndex]!.get(ctx.stat.id) ?? NEUTRAL_MULTIPLIER,
         () => {
           const multiplier = tracker.getMultiplier();
-          const players = Array.from(ctx.state.multipliers.current());
+          const players = ctx.state.multipliers.current();
           const player = new Map(players[ctx.playerIndex] ?? new Map());
 
           player.set(ctx.stat.id, multiplier);
-          players[ctx.playerIndex] = player;
-          ctx.state.multipliers.set(players);
+          ctx.state.multipliers.set(withPlayerEntry(players, ctx.playerIndex, player, () => new Map()));
 
           ctx.state.multiplier.set(multiplier);
         },

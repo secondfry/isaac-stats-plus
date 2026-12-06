@@ -64,10 +64,8 @@ export class ModCallbackService {
       try {
         return callbackFn(...args);
       } catch (e: unknown) {
-        const err = (e instanceof Error) ? e : new Error(jsonSerializer.encode(e));
-
         // eslint-disable-next-line @typescript-eslint/no-throw-literal -- Isaac expects a string to be thrown
-        throw new ErrorWithContext("Uncaught error in mod callback", { callbackType }, err)
+        throw new ErrorWithContext("Uncaught error in mod callback", { callbackType }, e)
           .getFullMessage(jsonSerializer);
       }
     };

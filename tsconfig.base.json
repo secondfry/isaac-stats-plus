@@ -9,17 +9,12 @@
     "declarationMap": false,
     "inlineSourceMap": false,
     "noUnusedLocals": true,
-    "downlevelIteration": true,
     "esModuleInterop": true,
     "strict": true,
     "skipLibCheck": true,
     "noImplicitOverride": true,
     "noUncheckedIndexedAccess": true,
     "experimentalDecorators": true,
-    "emitDecoratorMetadata": false,
-    "paths": {
-      "~/*": ["./*"],
-      "*": ["*"]
-    }
+    "emitDecoratorMetadata": false
   }
 }

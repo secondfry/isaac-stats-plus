@@ -1,5 +1,6 @@
 import type * as StatsPlusAPI from "@isaac-stats-plus/api";
 import type * as jsonModule from "json";
+import { errorMessage } from "@isaac-stats-plus/common";
 import { CollectibleType, ModCallback } from "isaac-typescript-definitions";
 
 export class D8Tracker {
@@ -50,7 +51,9 @@ export class D8Tracker {
         this.previousValue = this.getNumericStatValue(this.statType);
       }
     } catch (e) {
-      Isaac.DebugString(`Error during D8 tracker pre-use callback: ${this.json.encode(e)}`);
+      Isaac.DebugString(
+        `Error during D8 tracker pre-use callback: ${errorMessage(e, (value) => this.json.encode(value))}`,
+      );
     }
   }
 
@@ -77,7 +80,9 @@ export class D8Tracker {
       this.multiplier *= this.getNumericStatValue(this.statType) / this.previousValue;
       this.updateListener();
     } catch (e) {
-      Isaac.DebugString(`Error during D8 tracker post-use callback: ${this.json.encode(e)}`);
+      Isaac.DebugString(
+        `Error during D8 tracker post-use callback: ${errorMessage(e, (value) => this.json.encode(value))}`,
+      );
     }
   }
 

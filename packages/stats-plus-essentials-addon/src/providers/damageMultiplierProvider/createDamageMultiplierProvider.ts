@@ -1,12 +1,14 @@
 import type * as StatsPlusAPI from "@isaac-stats-plus/api";
 import type { CollectibleType, TrinketType } from "isaac-typescript-definitions";
 import type * as jsonModule from "json";
+import { errorMessage } from "@isaac-stats-plus/common";
 import { ModCallback } from "isaac-typescript-definitions";
 import { characterMultipliers } from "~/providers/damageMultiplierProvider/data/characterMultipliers";
 import { collectibleMultipliers } from "~/providers/damageMultiplierProvider/data/collectibleMultipliers";
 import { trinketMultipliers } from "~/providers/damageMultiplierProvider/data/trinketMultipliers";
 import { DAMAGE_MULTIPLIER_PROVIDER_ID } from "~/essentialsAddonConstants";
 import { D8Tracker } from "~/common/D8Tracker";
+import { withPlayerEntry } from "~/common/withPlayerEntry";
 import { throttle } from "~/throttle";
 import { NEUTRAL_MULTIPLIER, formatMultiplier, multiplierChange } from "~/common/multiplierDisplay";
 
@@ -128,7 +130,9 @@ export function createDamageMultiplierProvider(
           ctx.conditions.isMultiplierNeutral.setActive(totalMultiplier === NEUTRAL_MULTIPLIER);
           ctx.conditions.isMultiplierAltered.setActive(totalMultiplier !== characterMultiplier);
         } catch (e) {
-          Isaac.DebugString(`Error during damage multiplier recomputation: ${json.encode(e)}`);
+          Isaac.DebugString(
+            `Error during damage multiplier recomputation: ${errorMessage(e, (value) => json.encode(value))}`,
+          );
         }
       }
 
@@ -150,9 +154,12 @@ export function createDamageMultiplierProvider(
             return;
           }
 
-          const d8Multipliers = ctx.state.d8Multipliers.current();
-          d8Multipliers[ctx.playerIndex] = d8Tracker.getMultiplier();
-          ctx.state.d8Multipliers.set(d8Multipliers);
+          ctx.state.d8Multipliers.set(withPlayerEntry(
+            ctx.state.d8Multipliers.current(),
+            ctx.playerIndex,
+            d8Tracker.getMultiplier(),
+            () => NEUTRAL_MULTIPLIER,
+          ));
 
           recomputeMultiplier();
         },

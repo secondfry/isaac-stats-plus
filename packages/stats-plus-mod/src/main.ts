@@ -16,6 +16,8 @@ import { TimeProvider } from "~/render/TimeProvider";
 import { StatValues } from "~/stats/StatValues";
 import { registerCoreAddon } from "~/core/registerCoreAddon";
 import { Logger } from "~/Logger";
+import { ErrorWithContext } from "~/errors/ErrorWithContext";
+import { jsonSerializer } from "~/jsonSerializer";
 
 // Composition root: every service is built here, once.
 try {
@@ -43,7 +45,7 @@ try {
   const loadoutService = new LoadoutService({ registry, configService, timeProvider }, playerService);
   const menuService = new ModConfigMenuService(
     modCallbacks,
-    () => ModConfigMenu,
+    () => ((MCM?.AddSetting !== undefined) ? MCM : ModConfigMenu),
     { configService, registry },
     MENU_SECTIONS,
   );
@@ -67,7 +69,9 @@ try {
   logger.debug("Setting up the mod lifecycle...");
   lifecycle.setup();
   logger.debug("Mod lifecycle ready.");
-} catch (e: any) {
-  Isaac.DebugString(`(FATAL) [Stats+] Uncaught error: "${e?.message ?? e}"`);
-  throw e;
+} catch (e) {
+  const message = new ErrorWithContext("Uncaught error", {}, e).getFullMessage(jsonSerializer);
+  Isaac.DebugString(`(FATAL) [Stats+] ${message}`);
+  // eslint-disable-next-line @typescript-eslint/no-throw-literal -- Isaac expects a string to be thrown
+  throw message;
 }

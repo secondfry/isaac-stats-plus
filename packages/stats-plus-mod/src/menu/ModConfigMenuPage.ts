@@ -1,4 +1,5 @@
 import { toFixed } from "@isaac-stats-plus/common";
+import { ModConfigMenuOptionType } from "isaac-typescript-definitions";
 import { rescale } from "~/util/math/rescale";
 
 const MAX_TEXT_LENGTH = 40;

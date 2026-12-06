@@ -6,7 +6,6 @@
     "./packages/*/vitest.config.ts"
   ],
   "compilerOptions": {
-    "baseUrl": "./",
     "noEmit": true
   }
 }

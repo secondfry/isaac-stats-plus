@@ -67,7 +67,7 @@ export class ModLifecycle {
 
       this.logger.info("Mod state reloaded successfully.");
     } catch (e) {
-      throw new ErrorWithContext("Error during the mod state reload", {}, e as Error);
+      throw new ErrorWithContext("Error during the mod state reload", {}, e);
     }
   }
 
@@ -80,7 +80,7 @@ export class ModLifecycle {
     try {
       this.services.loadoutService.unregister();
     } catch (e) {
-      throw new ErrorWithContext("Error during the mod loadout unregister.", {}, e as Error);
+      throw new ErrorWithContext("Error during the mod loadout unregister.", {}, e);
     }
   }
 }

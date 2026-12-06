@@ -38,7 +38,7 @@ export class ConfigService {
       update(config);
       this.save(config);
     } catch (e) {
-      throw new ErrorWithContext("Error during config update and save.", {}, e as Error);
+      throw new ErrorWithContext("Error during config update and save.", {}, e);
     }
   }
 
