@@ -22,7 +22,7 @@ function readTearFacts(player: EntityPlayer): TearFacts {
   const effects = player.GetEffects();
   return {
     playerType: player.GetPlayerType(),
-    isCoopBaby: player.Variant !== PlayerVariant.PLAYER || player.IsCoopGhost(),
+    isCoopBabyOrGhost: player.Variant !== PlayerVariant.PLAYER || player.IsCoopGhost(),
     inChallenge: Isaac.GetChallenge() !== Challenge.NULL,
     collectibleNum: (id) => player.GetCollectibleNum(id),
     collectibleEffectNum: (id) => effects.GetCollectibleEffectNum(id),
@@ -44,13 +44,20 @@ function probeIsAtCap(player: EntityPlayer): boolean {
 
 export function computeTearCap(player: EntityPlayer, engineDelay: number): TearCap {
   const facts = readTearFacts(player);
+  const hasRockBottom = facts.collectibleNum(CollectibleType.ROCK_BOTTOM) > 0;
   const cap = readTearCap(engineDelay, facts);
+  // Rock Bottom keeps a faster delay than the items give (observed in game, J514); once that reaches the cap no tears-up raises it.
+  const keptDelay = player.MaxFireDelay;
+  if (hasRockBottom && typeof cap === "number" && (keptDelay < cap || isSameDelay(keptDelay, cap))) {
+    return "MAX";
+  }
+
   if (cap !== "UNKNOWN") {
     return cap;
   }
 
-  // Adding and removing an item permanently boosts a Rock Bottom player (observed in game, J514).
-  if (facts.collectibleNum(CollectibleType.ROCK_BOTTOM) > 0) {
+  // Removing an added item leaves a Rock Bottom player at the faster tears (observed in game, J514).
+  if (hasRockBottom) {
     return "UNKNOWN";
   }
 
@@ -111,12 +118,17 @@ export function createTearCapProvider(
         description: "Activates when the max tear level is reached.",
       },
     },
+    computables: {
+      computeTearCap(player: EntityPlayer, engineDelay: number): TearCap {
+        return computeTearCap(player, engineDelay);
+      },
+    },
     mount(ctx) {
-      // shortcut: until the first FIRE_DELAY evaluation, the current MaxFireDelay stands in; it is off with Rock Bottom or mods that change fire delay. Force a FIRE_DELAY evaluation on mount if a wrong first reading shows up.
+      // shortcut: until the first FIRE_DELAY evaluation the current MaxFireDelay stands in, off with Rock Bottom or a mod changing fire delay; force a FIRE_DELAY evaluation on mount if a wrong first reading shows.
       let engineDelay: number | undefined;
 
       const recomputeCap = throttle(RECOMPUTE_THROTTLE_MS, (silent: boolean) => {
-        const cap = computeTearCap(ctx.player, engineDelay ?? ctx.player.MaxFireDelay);
+        const cap = ctx.computables.computeTearCap(ctx.player, engineDelay ?? ctx.player.MaxFireDelay);
 
         ctx.state.maxFireDelay.set(cap, silent);
         ctx.conditions.isMax.setActive(cap === "MAX");
@@ -132,7 +144,8 @@ export function createTearCapProvider(
         recompute = false;
       }
 
-      // IMPORTANT runs before default-priority mods; Rock Bottom applies after every Lua callback (observed in game, J514). The probe stays out of here.
+      // IMPORTANT reads the fire delay before default-priority mods and Rock Bottom change it (Rock Bottom observed in game, J514); the probe stays out of here.
+      // undecided: whether the cap follows other mods' tears changes; for now it is the game's own cap.
       function listener(entityPlayer: EntityPlayer, cacheFlag: CacheFlag): void {
         if (entityPlayer.Index !== ctx.player.Index) {
           return;

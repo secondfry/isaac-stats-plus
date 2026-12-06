@@ -6,14 +6,15 @@ import {
   WeaponType,
 } from "isaac-typescript-definitions";
 
-// Every step, its order, the weapon conditions, counts above 1 and golden trinkets were observed at the cap in game (Repentance+ J514).
-// Still assumed: Equality needs HasTrinketEffect (unequal pickups gave no effect, equal ones gave +2), and the Inner Eye collectible effect counts like the item (only Reverse Hanged Man's null was observed).
-// Held Tractor Beam / Odd Mushroom Thin plus their effect at once was not observed; each alone was.
+// Each step's value was observed at the cap in game (Repentance+ J514); the tests hold every observed setup.
+// unobserved: step order no tested pair spans (Cracked Crown after Eye Drops, Berserk! or Bloody Gust after a milk or Reverse Chariot, Haemolacria after Ipecac).
+// unobserved: weapon Fetus (Polyphemus, Haemolacria), Ipecac with Monstro's Lung, Azazel's Stump's /1.25, counts above 1 for Tractor Beam, Anti-Gravity, Reverse Empress and Paschal Candle, Bloody Gust past 3 hits.
+// unobserved: Equality needs HasTrinketEffect (unequal pickups gave no term, equal ones +2), the Inner Eye collectible effect counts like the item (only Reverse Hanged Man's null was seen), Tractor Beam or Odd Mushroom Thin held and active at once (each alone was seen).
 
 /** What the formula needs to know about a player; the adapter reads it from the game, tests fake it. */
 export interface TearFacts {
   playerType: PlayerType;
-  isCoopBaby: boolean;
+  isCoopBabyOrGhost: boolean;
   inChallenge: boolean;
   collectibleNum(id: CollectibleType): number;
   collectibleEffectNum(id: CollectibleType): number;
@@ -36,13 +37,12 @@ const CROWN_FLOOR = 30 / 11;
 type TriggerKind = "HELD" | "EFFECT";
 
 /**
- * Items whose fire-rate term the formula cannot read (D8: rolled multiplier, outlasts the item; Brittle Bones:
- * +0.4 tears per broken bone heart, observed in game (J514), counter not readable) or that no session has triggered yet (Milk!, Camo Undies,
- * Experimental Treatment, Purity, TMTRAINER showed no effect in the J514 tests).
+ * Items whose fire-rate term the formula cannot read. Seen in game (J514): D8's rolled multiplier, Blood Rights' hit count, Brittle Bones (+0.4 tears after one broken bone heart; more unobserved).
+ * unobserved: a term for Experimental Treatment, Purity, TMTRAINER, Milk!, Camo Undies and a tears-giving Zodiac roll (tested, no change seen) and for Void, Epiphora, Kidney Stone, Hallowed Ground, Star of Bethlehem, Black Powder and Decap Attack (never tested).
  */
 const UNMODELLED_TRIGGERS: readonly (readonly [TriggerKind, CollectibleType])[] = [
   ["EFFECT", CollectibleType.BLOOD_RIGHTS],
-  // shortcut: a D8 multiplier can outlast both the item and its effect (seen after D4, J514), so then it is caught only when tears beat the computed cap; upgrade by remembering a D8 use per run if a wrong cap shows.
+  // shortcut: D8's multiplier outlasted its effect count (D4 reset it while D8 stayed held) and the item (removed, effect stayed 1), J514; unobserved: both gone at once, where a tears-down roll shows a wrong cap; upgrade with a per-run D8 record like common/D8Tracker if a wrong cap shows.
   ["HELD", CollectibleType.D8],
   ["EFFECT", CollectibleType.D8],
   ["HELD", CollectibleType.EXPERIMENTAL_TREATMENT],
@@ -75,7 +75,7 @@ export function isSameDelay(a: number, b: number): boolean {
 }
 
 export function isFormulaKnown(facts: TearFacts): boolean {
-  if (facts.isCoopBaby || facts.inChallenge) {
+  if (facts.isCoopBabyOrGhost || facts.inChallenge) {
     return false;
   }
 
@@ -122,7 +122,7 @@ function addFrames(tears: number, frames: number): number {
   return 30 / ((30 / tears) + frames);
 }
 
-/** Tears at the cap: the engine clamps pre-cap delay to 5 and then applies these steps in this order. */
+/** Tears at the cap: the engine clamps pre-cap delay to 5 and then applies these steps in this order (unobserved orders: see the file header). */
 export function capTears(facts: TearFacts): number {
   const has = (id: CollectibleType): boolean => facts.collectibleNum(id) > 0;
   const weapon = (w: WeaponType): boolean => facts.hasWeapon(w);

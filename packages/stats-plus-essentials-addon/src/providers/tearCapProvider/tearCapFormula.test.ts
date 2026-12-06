@@ -23,14 +23,14 @@ interface Fake {
   nulls?: Partial<Record<N, number>>;
   trinkets?: Partial<Record<T, number>>;
   noTrinketEffect?: boolean;
-  isCoopBaby?: boolean;
+  isCoopBabyOrGhost?: boolean;
   inChallenge?: boolean;
 }
 
 function fake(f: Fake = {}): TearFacts {
   return {
     playerType: f.playerType ?? P.ISAAC,
-    isCoopBaby: f.isCoopBaby ?? false,
+    isCoopBabyOrGhost: f.isCoopBabyOrGhost ?? false,
     inChallenge: f.inChallenge ?? false,
     collectibleNum: (id) => f.items?.[id] ?? 0,
     collectibleEffectNum: (id) => f.effects?.[id] ?? 0,
@@ -63,6 +63,7 @@ const AT_CAP: [string, Fake, number][] = [
   ["Odd Mushroom Thin x2", { items: { [C.ODD_MUSHROOM_THIN]: 2 } }, 3.0541],
   ["Mom's Perfume x2", { items: { [C.MOMS_PERFUME]: 2 } }, 4.0],
   ["golden Cancer", { trinkets: { [T.CANCER]: 2 } }, 3.2857],
+  // same delay as golden Cancer; unobserved: GetTrinketMultiplier reading 2 under Mom's Box
   ["Mom's Box + Cancer", { trinkets: { [T.CANCER]: 2 } }, 3.2857],
   ["golden Cracked Crown", { trinkets: { [T.CRACKED_CROWN]: 2 } }, 4.0769],
   ["Equality with unequal pickups", { trinkets: { [T.EQUALITY]: 1 }, noTrinketEffect: true }, 5.0],
@@ -73,7 +74,7 @@ const AT_CAP: [string, Fake, number][] = [
   ["Polyphemus + Dr. Fetus", { items: { [C.POLYPHEMUS]: 1, [C.DR_FETUS]: 1 }, weapon: W.BOMBS }, 34.7143],
   ["Ipecac + Brimstone", { items: { [C.IPECAC]: 1, [C.BRIMSTONE]: 1 }, weapon: W.BRIMSTONE }, 17.0],
   ["Ipecac + Technology", { items: { [C.IPECAC]: 1, [C.TECHNOLOGY]: 1 }, weapon: W.LASER }, 17.0],
-  // weapon not recorded; only Tears matches 31.0
+  // recorded weapon: Tears (weapons 1), not Dr. Fetus's bombs
   ["Haemolacria + Dr. Fetus", { items: { [C.HAEMOLACRIA]: 1, [C.DR_FETUS]: 1 } }, 31.0],
   ["Haemolacria + Monstro's Lung", {
     items: { [C.HAEMOLACRIA]: 1, [C.MONSTROS_LUNG]: 1 }, weapon: W.MONSTROS_LUNG,
@@ -128,7 +129,7 @@ const AT_CAP: [string, Fake, number][] = [
   ["Bloody Gust 3 hits", { items: { [C.BLOODY_GUST]: 1 }, effects: { [C.BLOODY_GUST]: 3 } }, 3.9587],
 ];
 
-// Isaac with 0 Sad Onions observed below the cap, and the cap delay observed for the same setup.
+// Delays observed below the cap at 0 Sad Onions, with the cap delay observed for the same setup at 6.
 const BELOW_CAP: [string, Fake, number, number][] = [
   ["plain", {}, 10.0, 5.0],
   ["Eye Drops", { items: { [C.EYE_DROPS]: 1 } }, 8.1667, 4.0],
@@ -145,7 +146,7 @@ const BELOW_CAP: [string, Fake, number, number][] = [
   ["Azazel + Brimstone", { playerType: P.AZAZEL, items: { [C.BRIMSTONE]: 1 }, weapon: W.BRIMSTONE }, 26.8786, 17.0],
   ["Azazel + Haemolacria", { playerType: P.AZAZEL, items: { [C.HAEMOLACRIA]: 1 } }, 27.5857, 21.0],
   ["Polyphemus + Dr. Fetus", { items: { [C.POLYPHEMUS]: 1, [C.DR_FETUS]: 1 }, weapon: W.BOMBS }, 64.4762, 34.7143],
-  // weapon not recorded; only Tears matches 31.0
+  // recorded weapon: Tears (weapons 1), not Dr. Fetus's bombs
   ["Haemolacria + Dr. Fetus", { items: { [C.HAEMOLACRIA]: 1, [C.DR_FETUS]: 1 } }, 41.0, 31.0],
   ["Haemolacria + Monstro's Lung", {
     items: { [C.HAEMOLACRIA]: 1, [C.MONSTROS_LUNG]: 1 }, weapon: W.MONSTROS_LUNG,
@@ -180,7 +181,7 @@ describe("unmodelled triggers", () => {
     ["Kidney Stone held", { items: { [C.KIDNEY_STONE]: 1 } }],
     ["Blood Rights effect", { effects: { [C.BLOOD_RIGHTS]: 1 } }],
     ["Decap Attack effect", { effects: { [C.DECAP_ATTACK]: 1 } }],
-    ["co-op baby", { isCoopBaby: true }],
+    ["co-op baby or ghost", { isCoopBabyOrGhost: true }],
     ["challenge", { inChallenge: true }],
   ])("%s makes the formula unknown", (_name, f) => {
     expect(isFormulaKnown(fake(f))).toBe(false);
@@ -225,6 +226,12 @@ describe("computeTearCap fallback", () => {
   it("Rock Bottom with D8 shows no cap and adds nothing", () => {
     const player = fakePlayer({ [C.ROCK_BOTTOM]: 1, [C.D8]: 1 });
     expect(computeTearCap(player, 5)).toBe("UNKNOWN");
+    expect(player.AddCollectible).not.toHaveBeenCalled();
+  });
+
+  it("Rock Bottom whose kept delay reached the cap shows MAX", () => {
+    const player = fakePlayer({ [C.ROCK_BOTTOM]: 1 });
+    expect(computeTearCap(player, 10)).toBe("MAX");
     expect(player.AddCollectible).not.toHaveBeenCalled();
   });
 
