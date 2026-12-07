@@ -315,10 +315,28 @@ describe("tear cap provider", () => {
     expect(shown()).toBe("UNKNOWN");
   });
 
-  it("an Ultra Paschal Candle shows UNKNOWN with no replay and no probe", () => {
-    const player = fakePlayer();
+  const ultraCandle = (player: EntityPlayer, flames: object): void => {
     vi.stubGlobal("Sewn_API", { IsUltra: (data: { Sewn_Init?: boolean }) => data.Sewn_Init === true });
-    familiars = [{ ToFamiliar: () => ({ Player: player, GetData: () => ({ Sewn_Init: true }) }) }];
+    familiars = [{ ToFamiliar: () => ({ Player: player, GetData: () => ({ Sewn_Init: true, ...flames }) }) }];
+  };
+
+  it.each([
+    ["equal flames", 1, 1],
+    ["a lower current flame", 0, 1],
+  ])("an Ultra Paschal Candle with %s shows the replayed cap", (_, current, vanilla) => {
+    const player = fakePlayer();
+    ultraCandle(player, { Sewn_paschalCandle_currentFlame: current, Sewn_paschalCandle_vanillaFlame: vanilla });
+    mount(player);
+    evaluate(player, 10);
+    expect(shown()).toBe(5);
+  });
+
+  it.each([
+    ["a raised flame", { Sewn_paschalCandle_currentFlame: 3, Sewn_paschalCandle_vanillaFlame: 1 }],
+    ["no flame data", {}],
+  ])("an Ultra Paschal Candle with %s shows UNKNOWN with no replay and no probe", (_, flames) => {
+    const player = fakePlayer();
+    ultraCandle(player, flames);
     mount(player);
     evaluate(player, 10);
     expect(shown()).toBe("UNKNOWN");

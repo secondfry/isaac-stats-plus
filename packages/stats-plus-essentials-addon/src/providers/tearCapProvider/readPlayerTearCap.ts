@@ -1,6 +1,6 @@
 import type { FireDelayReplay } from "~/providers/tearCapProvider/fireDelayReplay";
 import { Challenge, CollectibleType, PlayerVariant } from "isaac-typescript-definitions";
-import { ownsUltraPaschalCandle } from "~/otherMods/sewingMachine";
+import { ultraPaschalCandleWritesFireDelay } from "~/otherMods/sewingMachine";
 import {
   capTears,
   isFormulaKnown,
@@ -66,7 +66,7 @@ export function readPlayerTearCap(
   usedD8: boolean,
   replay?: FireDelayReplay,
 ): TearCap {
-  if (ownsUltraPaschalCandle(player)) {
+  if (ultraPaschalCandleWritesFireDelay(player)) {
     return "UNKNOWN";
   }
 

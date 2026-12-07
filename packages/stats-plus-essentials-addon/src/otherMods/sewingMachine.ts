@@ -5,11 +5,25 @@ interface SewnApi {
   IsUltra?(fData: unknown): boolean;
 }
 
+interface SewnCandleData {
+  Sewn_Init?: unknown;
+  Sewn_paschalCandle_currentFlame?: number;
+  Sewn_paschalCandle_vanillaFlame?: number;
+}
+
+// unobserved: missing flames; counted as a write so the cap reads UNKNOWN rather than a wrong number.
+function flameRaised(data: SewnCandleData): boolean {
+  const current = data.Sewn_paschalCandle_currentFlame;
+  const vanilla = data.Sewn_paschalCandle_vanillaFlame;
+  return current === undefined || vanilla === undefined || current > vanilla;
+}
+
 /**
  * Sewing Machine's Ultra Paschal Candle queues a real tears-up job per FIRE_DELAY call (paschal_candle.lua:99-107); replays every update drove MaxFireDelay below zero.
+ * That job writes only while Sewn_paschalCandle_currentFlame > Sewn_paschalCandle_vanillaFlame (paschal_candle.lua:103); equal or lower flames left MaxFireDelay alone.
  */
 // shortcut: only mods seen to act per call are named; another such mod shows a wrong cap until it gets its own file in otherMods/.
-export function ownsUltraPaschalCandle(player: EntityPlayer): boolean {
+export function ultraPaschalCandleWritesFireDelay(player: EntityPlayer): boolean {
   // the global is absent without Sewing Machine
   const sewn = (globalThis as { Sewn_API?: SewnApi }).Sewn_API;
   if (sewn?.IsUltra === undefined) {
@@ -20,9 +34,9 @@ export function ownsUltraPaschalCandle(player: EntityPlayer): boolean {
   // eslint-disable-next-line no-restricted-syntax
   for (const entity of Isaac.FindByType(EntityType.FAMILIAR, FamiliarVariant.PASCHAL_CANDLE)) {
     const familiar = entity.ToFamiliar();
-    const data = familiar?.GetData() as { Sewn_Init?: unknown } | undefined;
+    const data = familiar?.GetData() as SewnCandleData | undefined;
     if (familiar !== undefined && GetPtrHash(familiar.Player) === hash
-      && data?.Sewn_Init !== undefined && sewn.IsUltra(data)) {
+      && data?.Sewn_Init !== undefined && sewn.IsUltra(data) && flameRaised(data)) {
       return true;
     }
   }
