@@ -10,6 +10,7 @@ import {
 import { toFixedFormatted } from "@isaac-stats-plus/common";
 import { TEAR_CAP_PROVIDER_ID } from "~/essentialsAddonConstants";
 import { throttle } from "~/throttle";
+import { withPlayerEntry } from "~/common/withPlayerEntry";
 import {
   fireDelayToTears,
   isSameDelay,
@@ -18,12 +19,13 @@ import {
   type TearFacts,
 } from "~/providers/tearCapProvider/tearCapFormula";
 
-function readTearFacts(player: EntityPlayer): TearFacts {
+function readTearFacts(player: EntityPlayer, usedD8: boolean): TearFacts {
   const effects = player.GetEffects();
   return {
     playerType: player.GetPlayerType(),
     isCoopBabyOrGhost: player.Variant !== PlayerVariant.PLAYER || player.IsCoopGhost(),
     inChallenge: Isaac.GetChallenge() !== Challenge.NULL,
+    usedD8,
     collectibleNum: (id) => player.GetCollectibleNum(id),
     collectibleEffectNum: (id) => effects.GetCollectibleEffectNum(id),
     nullEffectNum: (id) => effects.GetNullEffectNum(id),
@@ -42,8 +44,8 @@ function probeIsAtCap(player: EntityPlayer): boolean {
   return isSameDelay(before, after);
 }
 
-export function readPlayerTearCap(player: EntityPlayer, engineDelay: number): TearCap {
-  const facts = readTearFacts(player);
+export function readPlayerTearCap(player: EntityPlayer, engineDelay: number, usedD8: boolean): TearCap {
+  const facts = readTearFacts(player, usedD8);
   const hasRockBottom = facts.collectibleNum(CollectibleType.ROCK_BOTTOM) > 0;
   const cap = readTearCap(engineDelay, facts);
   // Rock Bottom keeps a faster delay than the items give (observed in game, J514); once that reaches the cap no tears-up raises it.
@@ -70,6 +72,8 @@ export function createTearCapProvider(
 ): StatsPlusAPI.Provider {
   const TEXT_MAX = "MAX";
   const RECOMPUTE_THROTTLE_MS = 3_000;
+  // GetPtrHash of mounted players who used D8 this run: the computable gets only the player, the persisted list is by player index.
+  const d8Users = new Set<PtrHash>();
 
   return api.provider({
     id: TEAR_CAP_PROVIDER_ID,
@@ -80,6 +84,14 @@ export function createTearCapProvider(
     state: {
       maxFireDelay: {
         initial: () => 0 as TearCap,
+      },
+      seed: {
+        initial: () => Game().GetSeeds().GetStartSeed(),
+        persistent: true,
+      },
+      usedD8: {
+        initial: () => [] as boolean[],
+        persistent: true,
       },
     },
     display: {
@@ -120,10 +132,25 @@ export function createTearCapProvider(
     },
     computables: {
       computeTearCap(player: EntityPlayer, engineDelay?: number): TearCap {
-        return readPlayerTearCap(player, engineDelay ?? player.MaxFireDelay);
+        return readPlayerTearCap(player, engineDelay ?? player.MaxFireDelay, d8Users.has(GetPtrHash(player)));
       },
     },
     mount(ctx) {
+      // a new run starts a new D8 record; Exit & Continue keeps the start seed and so the record.
+      // The seed is written every mount: an unwritten one reads as initial(), the current seed, and would hide a new run.
+      const startSeed = Game().GetSeeds().GetStartSeed();
+      if (ctx.state.seed.current() !== startSeed) {
+        ctx.state.usedD8.reset(true);
+      }
+      ctx.state.seed.set(startSeed, true);
+
+      const hash = GetPtrHash(ctx.player);
+      if (ctx.state.usedD8.current()[ctx.playerIndex] === true) {
+        d8Users.add(hash);
+      } else {
+        d8Users.delete(hash);
+      }
+
       // shortcut: until the first FIRE_DELAY evaluation the current MaxFireDelay stands in, off with Rock Bottom or a mod changing fire delay; force a FIRE_DELAY evaluation on mount if a wrong first reading shows.
       let engineDelay: number | undefined;
 
@@ -157,13 +184,27 @@ export function createTearCapProvider(
         recompute = true;
       }
 
+      function useItemListener(collectible: CollectibleType, _rng: RNG, entityPlayer: EntityPlayer): undefined {
+        if (collectible !== CollectibleType.D8 || entityPlayer.Index !== ctx.player.Index) {
+          return undefined;
+        }
+
+        d8Users.add(hash);
+        ctx.state.usedD8.set(withPlayerEntry(ctx.state.usedD8.current(), ctx.playerIndex, true, () => false), true);
+        recompute = true;
+        return undefined;
+      }
+
       mod.AddPriorityCallback(ModCallback.EVALUATE_CACHE, CallbackPriority.IMPORTANT, listener);
       mod.AddCallback(ModCallback.POST_UPDATE, updateListener);
+      mod.AddCallback(ModCallback.POST_USE_ITEM, useItemListener);
       recomputeCap(true);
 
       return () => {
+        d8Users.delete(hash);
         mod.RemoveCallback(ModCallback.EVALUATE_CACHE, listener);
         mod.RemoveCallback(ModCallback.POST_UPDATE, updateListener);
+        mod.RemoveCallback(ModCallback.POST_USE_ITEM, useItemListener);
       };
     },
   });

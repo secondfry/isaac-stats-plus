@@ -16,6 +16,8 @@ export interface TearFacts {
   playerType: PlayerType;
   isCoopBabyOrGhost: boolean;
   inChallenge: boolean;
+  /** Used D8 this run: its multiplier outlived both D8 and its effect (ITF session tearcap-followup, J514). */
+  usedD8: boolean;
   collectibleNum(id: CollectibleType): number;
   collectibleEffectNum(id: CollectibleType): number;
   nullEffectNum(id: NullItemID): number;
@@ -42,7 +44,8 @@ type TriggerKind = "HELD" | "EFFECT";
  */
 const UNMODELLED_TRIGGERS: readonly (readonly [TriggerKind, CollectibleType])[] = [
   ["EFFECT", CollectibleType.BLOOD_RIGHTS],
-  // shortcut: D8's multiplier outlasted its effect count (D4 reset it while D8 stayed held) and the item (removed, effect stayed 1), J514; unobserved: both gone at once, where a tears-down roll shows a wrong cap; upgrade with a per-run D8 record like common/D8Tracker if a wrong cap shows.
+  // D8's multiplier outlasts the item and its effect, also both gone at once (ITF session tearcap-followup, J514), so TearFacts.usedD8 records a use; these two cover a D8 used before Stats+ loaded.
+  // shortcut: usedD8 is set only by MC_USE_ITEM with D8, upgrade if a D8 roll through another item shows a wrong cap; unobserved: whether any item rolls D8's multiplier without that callback.
   ["HELD", CollectibleType.D8],
   ["EFFECT", CollectibleType.D8],
   ["HELD", CollectibleType.EXPERIMENTAL_TREATMENT],
@@ -75,7 +78,7 @@ export function isSameDelay(a: number, b: number): boolean {
 }
 
 export function isFormulaKnown(facts: TearFacts): boolean {
-  if (facts.isCoopBabyOrGhost || facts.inChallenge) {
+  if (facts.isCoopBabyOrGhost || facts.inChallenge || facts.usedD8) {
     return false;
   }
 

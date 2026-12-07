@@ -26,6 +26,7 @@ interface Fake {
   noTrinketEffect?: boolean;
   isCoopBabyOrGhost?: boolean;
   inChallenge?: boolean;
+  usedD8?: boolean;
 }
 
 function fake(f: Fake = {}): TearFacts {
@@ -33,6 +34,7 @@ function fake(f: Fake = {}): TearFacts {
     playerType: f.playerType ?? P.ISAAC,
     isCoopBabyOrGhost: f.isCoopBabyOrGhost ?? false,
     inChallenge: f.inChallenge ?? false,
+    usedD8: f.usedD8 ?? false,
     collectibleNum: (id) => f.items?.[id] ?? 0,
     collectibleEffectNum: (id) => f.effects?.[id] ?? 0,
     nullEffectNum: (id) => f.nulls?.[id] ?? 0,
@@ -177,6 +179,7 @@ describe("unmodelled triggers", () => {
   it.each<[string, Fake]>([
     ["D8 held", { items: { [C.D8]: 1 } }],
     ["D8 used then removed", { effects: { [C.D8]: 1 } }],
+    ["D8 used, then the item and its effect gone", { usedD8: true }],
     ["Brittle Bones held", { items: { [C.BRITTLE_BONES]: 1 } }],
     ["Zodiac held", { items: { [C.ZODIAC]: 1 } }],
     ["Kidney Stone held", { items: { [C.KIDNEY_STONE]: 1 } }],
@@ -226,19 +229,19 @@ describe("readPlayerTearCap fallback", () => {
 
   it("Rock Bottom with D8 shows no cap and adds nothing", () => {
     const player = fakePlayer({ [C.ROCK_BOTTOM]: 1, [C.D8]: 1 });
-    expect(readPlayerTearCap(player, 5)).toBe("UNKNOWN");
+    expect(readPlayerTearCap(player, 5, false)).toBe("UNKNOWN");
     expect(player.AddCollectible).not.toHaveBeenCalled();
   });
 
   it("Rock Bottom whose kept delay reached the cap shows MAX", () => {
     const player = fakePlayer({ [C.ROCK_BOTTOM]: 1 });
-    expect(readPlayerTearCap(player, 10)).toBe("MAX");
+    expect(readPlayerTearCap(player, 10, false)).toBe("MAX");
     expect(player.AddCollectible).not.toHaveBeenCalled();
   });
 
   it("D8 without Rock Bottom probes one Sad Onion", () => {
     const player = fakePlayer({ [C.D8]: 1 });
-    expect(readPlayerTearCap(player, 5)).toBe("MAX");
+    expect(readPlayerTearCap(player, 5, false)).toBe("MAX");
     expect(player.AddCollectible).toHaveBeenCalledOnce();
     expect(player.AddCollectible).toHaveBeenCalledWith(C.SAD_ONION, 0, false);
     expect(player.RemoveCollectible).toHaveBeenCalledOnce();
