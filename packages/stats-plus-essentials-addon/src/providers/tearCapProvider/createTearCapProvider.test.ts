@@ -315,7 +315,10 @@ describe("tear cap provider", () => {
     expect(shown()).toBe("UNKNOWN");
   });
 
-  const ultraCandle = (player: EntityPlayer, flames: object): void => {
+  const ultraCandle = (
+    player: EntityPlayer,
+    flames: Partial<Record<"Sewn_paschalCandle_currentFlame" | "Sewn_paschalCandle_vanillaFlame", number>>,
+  ): void => {
     vi.stubGlobal("Sewn_API", { IsUltra: (data: { Sewn_Init?: boolean }) => data.Sewn_Init === true });
     familiars = [{ ToFamiliar: () => ({ Player: player, GetData: () => ({ Sewn_Init: true, ...flames }) }) }];
   };
@@ -345,6 +348,14 @@ describe("tear cap provider", () => {
     useItem!(C.D8, undefined, player);
     expect(provider.computables.computeTearCap(player, 10)).toBe("UNKNOWN");
     expect(player.AddCollectible).not.toHaveBeenCalled();
+  });
+
+  it("another player's raised Ultra Paschal Candle leaves the replayed cap", () => {
+    const player = fakePlayer();
+    ultraCandle(fakePlayer(), { Sewn_paschalCandle_currentFlame: 3, Sewn_paschalCandle_vanillaFlame: 1 });
+    mount(player);
+    evaluate(player, 10);
+    expect(shown()).toBe(5);
   });
 
   it("shows whatever ctx.computables.computeTearCap returns", () => {

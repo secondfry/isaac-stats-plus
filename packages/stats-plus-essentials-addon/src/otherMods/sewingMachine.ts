@@ -11,7 +11,7 @@ interface SewnCandleData {
   Sewn_paschalCandle_vanillaFlame?: number;
 }
 
-// unobserved: missing flames; counted as a write so the cap reads UNKNOWN rather than a wrong number.
+// unobserved: missing flames; the job would error at paschal_candle.lua:103, but UNKNOWN is shown rather than risk a wrong number.
 function flameRaised(data: SewnCandleData): boolean {
   const current = data.Sewn_paschalCandle_currentFlame;
   const vanilla = data.Sewn_paschalCandle_vanillaFlame;
@@ -21,6 +21,7 @@ function flameRaised(data: SewnCandleData): boolean {
 /**
  * Sewing Machine's Ultra Paschal Candle queues a real tears-up job per FIRE_DELAY call (paschal_candle.lua:99-107); replays every update drove MaxFireDelay below zero.
  * That job writes only while Sewn_paschalCandle_currentFlame > Sewn_paschalCandle_vanillaFlame (paschal_candle.lua:103); equal or lower flames left MaxFireDelay alone.
+ * unobserved: the hit's evaluation may read stale flames (vanillaFlame catches up on the next familiar update, paschal_candle.lua:76-87); the POST_UPDATE write check then shows UNKNOWN.
  */
 // shortcut: only mods seen to act per call are named; another such mod shows a wrong cap until it gets its own file in otherMods/.
 export function ultraPaschalCandleWritesFireDelay(player: EntityPlayer): boolean {
