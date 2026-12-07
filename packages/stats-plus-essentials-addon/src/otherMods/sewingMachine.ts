@@ -1,6 +1,6 @@
 import { EntityType, FamiliarVariant } from "isaac-typescript-definitions";
 
-/** Checked: its FIRE_DELAY callback is safe to replay apart from the Ultra Paschal Candle case below. Sewing Machine sewn_scripts/sewn_mod.lua:4 */
+/** Checked: its FIRE_DELAY callback only changes MaxFireDelay, apart from the Ultra Paschal Candle's queued tears-up below. Sewing Machine sewn_scripts/sewn_mod.lua:4 */
 export const SEWING_MACHINE_MOD_NAME = "Sewing machine";
 
 // Sewing Machine sewn_api.lua:34
@@ -21,11 +21,9 @@ function flameRaised(data: SewnCandleData): boolean {
   return current === undefined || vanilla === undefined || current > vanilla;
 }
 
-/**
- * Sewing Machine's Ultra Paschal Candle queues a real tears-up job per FIRE_DELAY call (paschal_candle.lua:99-107); replays every update drove MaxFireDelay below zero.
- * That job writes only while Sewn_paschalCandle_currentFlame > Sewn_paschalCandle_vanillaFlame (paschal_candle.lua:103); equal or lower flames left MaxFireDelay alone.
- * unobserved: the hit's evaluation may read stale flames (vanillaFlame catches up on the next familiar update, paschal_candle.lua:76-87); the POST_UPDATE write check then shows UNKNOWN.
- */
+// Ultra Paschal Candle queues a real tears-up for the next update on every FIRE_DELAY call (paschal_candle.lua:99-107); replays at every update drove MaxFireDelay below zero.
+// the tears-up writes only while Sewn_paschalCandle_currentFlame > Sewn_paschalCandle_vanillaFlame when it runs (paschal_candle.lua:103); equal or lower flames left MaxFireDelay alone.
+// unobserved: a hit's evaluation may read stale flames (vanillaFlame catches up at the next familiar update, paschal_candle.lua:76-87); the replays' queued tears-ups would then also apply, and the POST_UPDATE write check shows UNKNOWN.
 export function ultraPaschalCandleWritesFireDelay(player: EntityPlayer): boolean {
   // the global is absent without Sewing Machine
   const sewn = (globalThis as { Sewn_API?: SewnApi }).Sewn_API;

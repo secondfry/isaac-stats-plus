@@ -2,10 +2,9 @@ import { CacheFlag, ModCallback } from "isaac-typescript-definitions";
 import { callbackOf } from "~/otherMods/modErrorContainer";
 import { SEWING_MACHINE_MOD_NAME } from "~/otherMods/sewingMachine";
 
-/**
- * Mods whose FIRE_DELAY code was checked safe to run again: an unchecked mod's extra runs could change its own state.
- * An unchecked mod that changes the delay makes the replay miss the final delay, so the cap shows UNKNOWN.
- */
+// mods whose FIRE_DELAY code was checked safe to run again: an unchecked mod's extra runs could change its own state
+// an unchecked mod that changes the delay makes the replay miss the final delay, so the cap shows UNKNOWN
+// shortcut: an unchecked mod whose change binds only near the cap (a fire delay floor between the cap and the current delay) passes the self-check and is ignored; show UNKNOWN for any unchecked FIRE_DELAY callback if such a mod turns up
 // shortcut: matched by Mod.Name, which another mod could share; match by the Mod table once a checked mod exposes one.
 const CHECKED_MODS = new Set<string>([SEWING_MACHINE_MOD_NAME]);
 
@@ -29,9 +28,10 @@ export interface FireDelayReplayer {
 }
 
 export function createFireDelayReplayer(): FireDelayReplayer {
-  // every registered reader; they skip while a replay runs. unobserved: in case a checked mod's callback starts another evaluation
+  // every registered reader, for the order check
   const engineReaders = new Set<unknown>();
   const finalReaders = new Set<unknown>();
+  // unobserved: a checked mod's callback could start another evaluation mid-replay; readers skip while one runs
   let replaying = false;
 
   function wrap(reader: FireDelayReader): (player: EntityPlayer, flag: CacheFlag) => void {

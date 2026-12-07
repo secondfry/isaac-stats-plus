@@ -111,7 +111,8 @@ export function createTearCapProvider(
       let finalDelay: number | undefined;
       function updateListener(): void {
         // another mod wrote MaxFireDelay outside any evaluation: its maths is unknown
-        // unobserved: the engine itself never changes MaxFireDelay between evaluations; an ITF idle row checks it.
+        // the engine changed MaxFireDelay only inside evaluations for an idle or shooting player and every tears item an ITF session tried
+        // unobserved: tears changes that need damage dealt, kills or charging (Bloody Lust, Adrenaline, Brimstone and the like)
         if (finalDelay !== undefined && !isSameDelay(ctx.player.MaxFireDelay, finalDelay)) {
           finalDelay = undefined;
           setCap("UNKNOWN", false);
@@ -136,7 +137,8 @@ export function createTearCapProvider(
       }
 
       // math.maxinteger: the final fire delay after every mod; computed here at each evaluation so the value is never stale.
-      // unobserved: every change the formula reads comes with a FIRE_DELAY evaluation (other cache flags no longer recompute).
+      // the tears items an ITF session tried changed the fire delay only inside a FIRE_DELAY evaluation
+      // unobserved: every other change the formula reads comes with one (other cache flags no longer recompute)
       function finalReader(entityPlayer: EntityPlayer): void {
         if (entityPlayer.Index !== ctx.player.Index) {
           return;
