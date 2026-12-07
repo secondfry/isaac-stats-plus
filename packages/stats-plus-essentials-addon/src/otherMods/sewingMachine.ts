@@ -1,5 +1,8 @@
 import { EntityType, FamiliarVariant } from "isaac-typescript-definitions";
 
+/** Checked: its FIRE_DELAY callback is safe to replay apart from the Ultra Paschal Candle case below. Sewing Machine sewn_scripts/sewn_mod.lua:4 */
+export const SEWING_MACHINE_MOD_NAME = "Sewing machine";
+
 // Sewing Machine sewn_api.lua:34
 interface SewnApi {
   IsUltra?(fData: unknown): boolean;
@@ -23,7 +26,6 @@ function flameRaised(data: SewnCandleData): boolean {
  * That job writes only while Sewn_paschalCandle_currentFlame > Sewn_paschalCandle_vanillaFlame (paschal_candle.lua:103); equal or lower flames left MaxFireDelay alone.
  * unobserved: the hit's evaluation may read stale flames (vanillaFlame catches up on the next familiar update, paschal_candle.lua:76-87); the POST_UPDATE write check then shows UNKNOWN.
  */
-// shortcut: only mods seen to act per call are named; another such mod shows a wrong cap until it gets its own file in otherMods/.
 export function ultraPaschalCandleWritesFireDelay(player: EntityPlayer): boolean {
   // the global is absent without Sewing Machine
   const sewn = (globalThis as { Sewn_API?: SewnApi }).Sewn_API;

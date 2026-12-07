@@ -8,6 +8,7 @@ import {
   PlayerVariant,
   WeaponType as W,
 } from "isaac-typescript-definitions";
+import { SEWING_MACHINE_MOD_NAME } from "~/otherMods/sewingMachine";
 import { createTearCapProvider } from "~/providers/tearCapProvider/createTearCapProvider";
 
 type FakePlayer = EntityPlayer & { AddCollectible: Mock };
@@ -35,8 +36,8 @@ function fakePlayer(): FakePlayer {
   } as unknown as FakePlayer;
 }
 
-type EvaluateCache = (player: EntityPlayer, flag: CacheFlag) => void;
-interface Entry { Priority: number, Param?: number, Function: EvaluateCache }
+type EvaluateCache = (this: Mod, player: EntityPlayer, flag: CacheFlag) => void;
+interface Entry { Mod: Mod, Priority: number, Param?: number, Function: EvaluateCache }
 type Computables = { computeTearCap(player: EntityPlayer, engineDelay?: number, replay?: unknown): unknown };
 
 describe("tear cap provider", () => {
@@ -44,7 +45,6 @@ describe("tear cap provider", () => {
   let useItem: UseItem | undefined;
   let postUpdate: () => void;
   let callbacks: Entry[];
-  let runCallback: Mock;
   // persistent state outlives a mount, as the config does across Exit & Continue
   let stored: Record<string, unknown>;
   let memory: Record<string, unknown>;
@@ -57,6 +57,7 @@ describe("tear cap provider", () => {
   }
 
   const mod = {
+    Name: "Stats+",
     AddCallback: (callback: ModCallback, fn: UseItem & (() => void)) => {
       if (callback === ModCallback.POST_USE_ITEM) {
         useItem = fn;
@@ -65,7 +66,7 @@ describe("tear cap provider", () => {
       }
     },
     AddPriorityCallback: (_callback: ModCallback, priority: number, fn: EvaluateCache) => {
-      addCallback({ Priority: priority, Function: fn });
+      addCallback({ Mod: mod, Priority: priority, Function: fn });
     },
     RemoveCallback: () => undefined,
   } as unknown as Mod;
@@ -78,7 +79,7 @@ describe("tear cap provider", () => {
 
   function evaluate(player: EntityPlayer, engineDelay: number): void {
     player.MaxFireDelay = engineDelay;
-    callbacks.forEach((e) => e.Function(player, CacheFlag.FIRE_DELAY));
+    callbacks.forEach((e) => e.Function.call(e.Mod, player, CacheFlag.FIRE_DELAY));
   }
 
   function shown(): unknown {
@@ -120,14 +121,10 @@ describe("tear cap provider", () => {
     memory = {};
     familiars = [];
     callbacks = [];
-    runCallback = vi.fn((_callback: ModCallback, flag: CacheFlag, player: EntityPlayer) => {
-      callbacks.forEach((e) => e.Function(player, flag));
-    });
     vi.stubGlobal("math", { mininteger: Number.MIN_SAFE_INTEGER, maxinteger: Number.MAX_SAFE_INTEGER });
     vi.stubGlobal("Isaac", {
       GetChallenge: () => 0,
       GetCallbacks: () => callbacks,
-      RunCallbackWithParam: runCallback,
       FindByType: () => familiars,
     });
     vi.stubGlobal("GetPtrHash", (entity: EntityPlayer) => entity.Index);
@@ -190,13 +187,40 @@ describe("tear cap provider", () => {
     expect(isFormulaUsed(player)).toBe(true);
   });
 
-  /** Another mod's FIRE_DELAY callback at default priority. */
-  function otherMod(fn: (delay: number) => number): void {
+  /** Another mod's FIRE_DELAY callback at default priority, by default a checked one; returns its call count. */
+  function otherMod(fn: (delay: number) => number, name = SEWING_MACHINE_MOD_NAME): () => number {
+    let calls = 0;
     addCallback({
+      Mod: { Name: name } as Mod,
       Priority: 0,
-      Function: (player) => { player.MaxFireDelay = fn(player.MaxFireDelay); },
+      Function: (player) => { calls += 1; player.MaxFireDelay = fn(player.MaxFireDelay); },
     });
+    return () => calls;
   }
+
+  it("an unchecked mod's callback is never replayed", () => {
+    const player = fakePlayer();
+    mount(player);
+    const calls = otherMod((d) => d, "Holy Fart");
+    evaluate(player, 10);
+    expect(calls()).toBe(1);
+  });
+
+  it("an unchecked mod that changes the delay shows UNKNOWN", () => {
+    const player = fakePlayer();
+    mount(player);
+    otherMod((d) => d * 0.5, "Holy Fart");
+    evaluate(player, 10);
+    expect(shown()).toBe("UNKNOWN");
+  });
+
+  it("an unchecked mod that leaves the delay alone keeps the cap", () => {
+    const player = fakePlayer();
+    mount(player);
+    otherMod((d) => d, "Holy Fart");
+    evaluate(player, 10);
+    expect(shown()).toBe(5);
+  });
 
   // Isaac with no items: the cap delay is 5
   it("no other mod shows the formula's result", () => {
@@ -209,7 +233,7 @@ describe("tear cap provider", () => {
     expect(shown()).toBe("MAX");
   });
 
-  it("a x0.5 mod moves the cap below it and reads MAX at it", () => {
+  it("a checked x0.5 mod moves the cap below it and reads MAX at it", () => {
     const player = fakePlayer();
     mount(player);
     otherMod((d) => d * 0.5);
@@ -232,10 +256,11 @@ describe("tear cap provider", () => {
   it("a mod callback before the engine reader shows UNKNOWN without a replay", () => {
     const player = fakePlayer();
     mount(player);
-    callbacks.unshift({ Priority: Number.MIN_SAFE_INTEGER, Function: () => undefined });
+    const calls = otherMod((d) => d);
+    callbacks.unshift({ Mod: { Name: "Early" } as Mod, Priority: Number.MIN_SAFE_INTEGER, Function: () => undefined });
     evaluate(player, 10);
     expect(shown()).toBe("UNKNOWN");
-    expect(runCallback).not.toHaveBeenCalled();
+    expect(calls()).toBe(1);
   });
 
   it("a mod error in the replay shows UNKNOWN and restores the final delay", () => {
@@ -356,9 +381,10 @@ describe("tear cap provider", () => {
     const player = fakePlayer();
     ultraCandle(player, flames);
     mount(player);
+    const calls = otherMod((d) => d);
     evaluate(player, 10);
     expect(shown()).toBe("UNKNOWN");
-    expect(runCallback).not.toHaveBeenCalled();
+    expect(calls()).toBe(1);
 
     useItem!(C.D8, undefined, player);
     expect(provider.computables.computeTearCap(player, 10)).toBe("UNKNOWN");

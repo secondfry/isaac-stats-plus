@@ -1,7 +1,24 @@
 import { CacheFlag, ModCallback } from "isaac-typescript-definitions";
 import { callbackOf } from "~/otherMods/modErrorContainer";
+import { SEWING_MACHINE_MOD_NAME } from "~/otherMods/sewingMachine";
 
-/** Runs every mod's FIRE_DELAY code on `delay` and returns the final MaxFireDelay; undefined when it cannot be trusted. */
+/**
+ * Mods whose FIRE_DELAY code was checked safe to run again: an unchecked mod's extra runs could change its own state.
+ * An unchecked mod that changes the delay makes the replay miss the final delay, so the cap shows UNKNOWN.
+ */
+// shortcut: matched by Mod.Name, which another mod could share; match by the Mod table once a checked mod exposes one.
+const CHECKED_MODS = new Set<string>([SEWING_MACHINE_MOD_NAME]);
+
+interface FireDelayEntry { Mod: Mod, Function(this: Mod, player: EntityPlayer, flag: CacheFlag): unknown }
+
+/** EVALUATE_CACHE entries the game runs for FIRE_DELAY, in order (resources/scripts/main.lua:61-63 param match). */
+function fireDelayEntries(): FireDelayEntry[] {
+  return Isaac.GetCallbacks(ModCallback.EVALUATE_CACHE, false).filter(
+    ({ Param: param }) => param === undefined || param === -1 || param === CacheFlag.FIRE_DELAY,
+  ) as unknown as FireDelayEntry[];
+}
+
+/** Runs the checked mods' FIRE_DELAY code on `delay` and returns the final MaxFireDelay; undefined when it cannot be trusted. */
 export type FireDelayReplay = (delay: number) => number | undefined;
 
 export type FireDelayReader = (player: EntityPlayer) => void;
@@ -12,7 +29,7 @@ export interface FireDelayReplayer {
 }
 
 export function createFireDelayReplayer(): FireDelayReplayer {
-  // every registered reader; a replay re-runs all of them, so they skip while it runs
+  // every registered reader; they skip while a replay runs. unobserved: in case a checked mod's callback starts another evaluation
   const engineReaders = new Set<unknown>();
   const finalReaders = new Set<unknown>();
   let replaying = false;
@@ -29,18 +46,11 @@ export function createFireDelayReplayer(): FireDelayReplayer {
 
   /** A callback before the engine reader or after the final reader makes the replay differ: ours must be first and last. */
   function isReplayOrderSafe(): boolean {
-    let first: unknown;
-    let last: unknown;
-    // eslint-disable-next-line no-restricted-syntax
-    for (const entry of Isaac.GetCallbacks(ModCallback.EVALUATE_CACHE, false)) {
-      const param = entry.Param;
-      if (param === undefined || param === -1 || param === CacheFlag.FIRE_DELAY) {
-        const fn = callbackOf(entry);
-        first ??= fn;
-        last = fn;
-      }
-    }
-    return engineReaders.has(first) && finalReaders.has(last);
+    const entries = fireDelayEntries();
+    const first = entries[0];
+    const last = entries[entries.length - 1];
+    return first !== undefined && last !== undefined
+      && engineReaders.has(callbackOf(first)) && finalReaders.has(callbackOf(last));
   }
 
   return {
@@ -69,7 +79,14 @@ export function createFireDelayReplayer(): FireDelayReplayer {
         player.MaxFireDelay = delay;
         let result: number | undefined;
         try {
-          Isaac.RunCallbackWithParam(ModCallback.EVALUATE_CACHE, CacheFlag.FIRE_DELAY, player, CacheFlag.FIRE_DELAY);
+          // eslint-disable-next-line no-restricted-syntax
+          for (const entry of fireDelayEntries().filter((e) => CHECKED_MODS.has(e.Mod.Name))) {
+            // the game's call shape, resources/scripts/main.lua:73 `v.Function(v.Mod, ...)`; under Mod Error Container
+            // Function is its pcall wrapper (ModErrorContainer main.lua:21-25), which logs and goes on as the game would
+            if (entry.Function.call(entry.Mod, player, CacheFlag.FIRE_DELAY) !== undefined) {
+              break;
+            }
+          }
           result = player.MaxFireDelay;
         } catch {
           // without Mod Error Container a mod's error reaches here
