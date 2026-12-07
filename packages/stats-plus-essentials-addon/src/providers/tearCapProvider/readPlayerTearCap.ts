@@ -1,5 +1,5 @@
-import { Challenge, CollectibleType, PlayerVariant } from "isaac-typescript-definitions";
 import type { FireDelayReplay } from "~/providers/tearCapProvider/fireDelayReplay";
+import { Challenge, CollectibleType, PlayerVariant } from "isaac-typescript-definitions";
 import { ultraPaschalCandleWritesFireDelay } from "~/otherMods/sewingMachine";
 import {
   capTears,
