@@ -136,13 +136,13 @@ export function createTearCapProvider(
       },
     },
     mount(ctx) {
-      // a new run starts a new D8 record; Exit & Continue keeps the start seed and so the record.
-      // The seed is written every mount: an unwritten one reads as initial(), the current seed, and would hide a new run.
+      // unobserved: Exit & Continue keeps the start seed, a new run changes it (createD8MultiplierProvider relies on it too).
+      // shortcut: a new run on the same seed keeps the record, so it falls back to the probe; upgrade to POST_GAME_STARTED's isContinued if that shows.
       const startSeed = Game().GetSeeds().GetStartSeed();
       if (ctx.state.seed.current() !== startSeed) {
         ctx.state.usedD8.reset(true);
+        ctx.state.seed.set(startSeed, true);
       }
-      ctx.state.seed.set(startSeed, true);
 
       const hash = GetPtrHash(ctx.player);
       if (ctx.state.usedD8.current()[ctx.playerIndex] === true) {

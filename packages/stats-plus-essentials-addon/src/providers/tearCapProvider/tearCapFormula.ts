@@ -45,7 +45,7 @@ type TriggerKind = "HELD" | "EFFECT";
 const UNMODELLED_TRIGGERS: readonly (readonly [TriggerKind, CollectibleType])[] = [
   ["EFFECT", CollectibleType.BLOOD_RIGHTS],
   // D8's multiplier outlasts the item and its effect, also both gone at once (ITF session tearcap-followup, J514), so TearFacts.usedD8 records a use; these two cover a D8 used before Stats+ loaded.
-  // shortcut: usedD8 is set only by MC_USE_ITEM with D8, upgrade if a D8 roll through another item shows a wrong cap; unobserved: whether any item rolls D8's multiplier without that callback.
+  // shortcut: usedD8 is set only by MC_USE_ITEM with D8 and only while the tear cap provider is mounted (no mod-level listener), upgrade if a D8 roll through another item shows a wrong cap; unobserved: whether any item rolls D8's multiplier without that callback.
   ["HELD", CollectibleType.D8],
   ["EFFECT", CollectibleType.D8],
   ["HELD", CollectibleType.EXPERIMENTAL_TREATMENT],

@@ -59,17 +59,21 @@ describe("tear cap provider D8 record", () => {
   function handle(key: string): unknown {
     const memory: Record<string, unknown> = {};
     const store = provider.state[key]!.persistent === true ? stored : memory;
+    // ProviderInstance writes initial() for every unset key before mount
+    if (!(key in store)) {
+      store[key] = provider.state[key]!.initial();
+    }
     return {
-      current: () => (key in store ? store[key] : provider.state[key]!.initial()),
+      current: () => store[key],
       set: (value: unknown) => { store[key] = value; },
       reset: () => { store[key] = provider.state[key]!.initial(); },
     };
   }
 
-  function mount(player: EntityPlayer): () => void {
+  function mount(player: EntityPlayer, playerIndex = 0): () => void {
     return provider.mount({
       player,
-      playerIndex: 0,
+      playerIndex,
       state: Object.fromEntries(Object.keys(provider.state).map((key) => [key, handle(key)])),
       computables: provider.computables,
       conditions: { isMax: { setActive: () => undefined } },
@@ -124,6 +128,19 @@ describe("tear cap provider D8 record", () => {
     const after = fakePlayer();
     mount(after);
     expect(isFormulaUsed(after)).toBe(true);
+  });
+
+  it("player 0's D8 use leaves player 1's formula known", () => {
+    const first = fakePlayer();
+    const second = fakePlayer();
+    mount(first, 0);
+    const useByFirst = useItem!;
+    mount(second, 1);
+
+    useByFirst(C.D8, undefined, first);
+    useItem!(C.D8, undefined, first);
+    expect(isFormulaUsed(first)).toBe(false);
+    expect(isFormulaUsed(second)).toBe(true);
   });
 
   it("another item leaves the formula known", () => {
