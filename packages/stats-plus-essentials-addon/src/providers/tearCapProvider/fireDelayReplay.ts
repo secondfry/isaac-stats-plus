@@ -81,8 +81,8 @@ export function createFireDelayReplayer(): FireDelayReplayer {
         try {
           // eslint-disable-next-line no-restricted-syntax
           for (const entry of fireDelayEntries().filter((e) => CHECKED_MODS.has(e.Mod.Name))) {
-            // the game's call shape, resources/scripts/main.lua:73 `v.Function(v.Mod, ...)`; under Mod Error Container
-            // Function is its pcall wrapper (ModErrorContainer main.lua:21-25), which logs and goes on as the game would
+            // the game's call shape, resources/scripts/main.lua:73 `v.Function(v.Mod, ...)`; under an error container
+            // Function is its pcall wrapper (Yet Another Mod Error Container main.lua:33-35), which logs and goes on as the game would
             if (entry.Function.call(entry.Mod, player, CacheFlag.FIRE_DELAY) !== undefined) {
               break;
             }
