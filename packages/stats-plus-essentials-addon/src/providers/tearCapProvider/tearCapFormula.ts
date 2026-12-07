@@ -217,7 +217,7 @@ export function capTears(facts: TearFacts): number {
   return t;
 }
 
-/** `engineDelay`: MaxFireDelay read at IMPORTANT priority in EVALUATE_CACHE for FIRE_DELAY. */
+/** `engineDelay`: MaxFireDelay read first (math.mininteger) in EVALUATE_CACHE for FIRE_DELAY. */
 export function readTearCap(engineDelay: number, facts: TearFacts): TearCap {
   if (!isFormulaKnown(facts)) {
     return "UNKNOWN";

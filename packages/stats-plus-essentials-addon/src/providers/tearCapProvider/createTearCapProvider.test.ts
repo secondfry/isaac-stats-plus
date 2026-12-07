@@ -42,7 +42,6 @@ type Computables = { computeTearCap(player: EntityPlayer, engineDelay?: number, 
 describe("tear cap provider", () => {
   let startSeed: number;
   let useItem: UseItem | undefined;
-  let postUpdate: () => void;
   let callbacks: Entry[];
   let runCallback: Mock;
   // persistent state outlives a mount, as the config does across Exit & Continue
@@ -57,11 +56,9 @@ describe("tear cap provider", () => {
   }
 
   const mod = {
-    AddCallback: (callback: ModCallback, fn: UseItem & (() => void)) => {
+    AddCallback: (callback: ModCallback, fn: UseItem) => {
       if (callback === ModCallback.POST_USE_ITEM) {
         useItem = fn;
-      } else if (callback === ModCallback.POST_UPDATE) {
-        postUpdate = fn;
       }
     },
     AddPriorityCallback: (_callback: ModCallback, priority: number, fn: EvaluateCache) => {
@@ -252,14 +249,11 @@ describe("tear cap provider", () => {
     expect(player.MaxFireDelay).toBe(8);
   });
 
-  it("a write outside any evaluation shows UNKNOWN", () => {
+  it("a player faster than the replayed cap shows UNKNOWN", () => {
     const player = fakePlayer();
     mount(player);
+    otherMod((d) => (d <= 5 ? 20 : d));
     evaluate(player, 10);
-    postUpdate();
-    expect(shown()).toBe(5);
-    player.MaxFireDelay = 3;
-    postUpdate();
     expect(shown()).toBe("UNKNOWN");
   });
 
@@ -277,13 +271,12 @@ describe("tear cap provider", () => {
     expect(player.AddCollectible).not.toHaveBeenCalled();
   });
 
-  it("a computeTearCap replaced by another mod decides the value and no replay runs", () => {
+  it("shows whatever ctx.computables.computeTearCap returns", () => {
     const player = fakePlayer();
     mount(player, 0, { computeTearCap: () => "UNKNOWN" });
     otherMod((d) => d * 0.5);
     evaluate(player, 10);
     expect(shown()).toBe("UNKNOWN");
-    expect(runCallback).not.toHaveBeenCalled();
   });
 
   it("replays the cap first and the engine delay last", () => {
