@@ -4,7 +4,7 @@ import { toFixedFormatted } from "@isaac-stats-plus/common";
 import { TEAR_CAP_PROVIDER_ID } from "~/essentialsAddonConstants";
 import { throttle } from "~/throttle";
 import { withPlayerEntry } from "~/common/withPlayerEntry";
-import { fireDelayToTears, type TearCap } from "~/providers/tearCapProvider/tearCapFormula";
+import { fireDelayToTears, isSameDelay, type TearCap } from "~/providers/tearCapProvider/tearCapFormula";
 import { needsUpdateRead, readPlayerTearCap } from "~/providers/tearCapProvider/readPlayerTearCap";
 import { createFireDelayReplayer, type FireDelayReplay } from "~/providers/tearCapProvider/fireDelayReplay";
 
@@ -107,7 +107,17 @@ export function createTearCapProvider(
       });
 
       let recompute = false;
+      // the MaxFireDelay the last evaluation left on the replay path, undefined on the POST_UPDATE path
+      let finalDelay: number | undefined;
       function updateListener(): void {
+        // another mod wrote MaxFireDelay outside any evaluation: its maths is unknown
+        // unobserved: the engine itself never changes MaxFireDelay between evaluations; an ITF idle row checks it.
+        if (finalDelay !== undefined && !isSameDelay(ctx.player.MaxFireDelay, finalDelay)) {
+          finalDelay = undefined;
+          setCap("UNKNOWN", false);
+          return;
+        }
+
         if (!recompute) {
           return;
         }
@@ -133,12 +143,14 @@ export function createTearCapProvider(
         }
 
         if (needsUpdateRead(entityPlayer, d8Users.has(hash))) {
+          finalDelay = undefined;
           recompute = true;
           return;
         }
 
+        finalDelay = entityPlayer.MaxFireDelay;
         // shortcut: middleware replacing computeTearCap still lets the replay run (ProviderInstance resolves the built-in first); unsafe mods get a file in otherMods/ instead, until the resolver passes a lazy initial value.
-        const replay = replayer.replayFor(entityPlayer, entityPlayer.MaxFireDelay);
+        const replay = replayer.replayFor(entityPlayer, finalDelay);
         setCap(ctx.computables.computeTearCap(entityPlayer, engineDelay, replay), false);
       }
 

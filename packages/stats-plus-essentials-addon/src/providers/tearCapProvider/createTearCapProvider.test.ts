@@ -42,6 +42,7 @@ type Computables = { computeTearCap(player: EntityPlayer, engineDelay?: number, 
 describe("tear cap provider", () => {
   let startSeed: number;
   let useItem: UseItem | undefined;
+  let postUpdate: () => void;
   let callbacks: Entry[];
   let runCallback: Mock;
   // persistent state outlives a mount, as the config does across Exit & Continue
@@ -56,9 +57,11 @@ describe("tear cap provider", () => {
   }
 
   const mod = {
-    AddCallback: (callback: ModCallback, fn: UseItem) => {
+    AddCallback: (callback: ModCallback, fn: UseItem & (() => void)) => {
       if (callback === ModCallback.POST_USE_ITEM) {
         useItem = fn;
+      } else if (callback === ModCallback.POST_UPDATE) {
+        postUpdate = fn;
       }
     },
     AddPriorityCallback: (_callback: ModCallback, priority: number, fn: EvaluateCache) => {
@@ -247,6 +250,43 @@ describe("tear cap provider", () => {
     evaluate(player, 10);
     expect(shown()).toBe("UNKNOWN");
     expect(player.MaxFireDelay).toBe(8);
+  });
+
+  it("a write after the evaluation, before POST_UPDATE, shows UNKNOWN", () => {
+    const player = fakePlayer();
+    mount(player);
+    evaluate(player, 10);
+    player.MaxFireDelay = 3;
+    postUpdate();
+    expect(shown()).toBe("UNKNOWN");
+  });
+
+  it("POST_UPDATE with no write keeps the cap", () => {
+    const player = fakePlayer();
+    mount(player);
+    evaluate(player, 10);
+    postUpdate();
+    expect(shown()).toBe(5);
+  });
+
+  it("a write followed by a new evaluation shows the replayed cap", () => {
+    const player = fakePlayer();
+    mount(player);
+    evaluate(player, 10);
+    player.MaxFireDelay = 3;
+    evaluate(player, 8);
+    postUpdate();
+    expect(shown()).toBe(5);
+  });
+
+  it("the POST_UPDATE path never shows UNKNOWN from the write check", () => {
+    const player = fakePlayer();
+    player.GetCollectibleNum = (id: C) => (id === C.ROCK_BOTTOM ? 1 : 0);
+    mount(player);
+    evaluate(player, 10);
+    player.MaxFireDelay = 3;
+    postUpdate();
+    expect(shown()).not.toBe("UNKNOWN");
   });
 
   it("a player faster than the replayed cap shows UNKNOWN", () => {
