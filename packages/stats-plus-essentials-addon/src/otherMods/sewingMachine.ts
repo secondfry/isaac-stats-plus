@@ -7,8 +7,8 @@ interface SewnApi {
 
 /**
  * Sewing Machine's Ultra Paschal Candle queues a real tears-up job per FIRE_DELAY call (paschal_candle.lua:99-107); replays every update drove MaxFireDelay below zero.
- * shortcut: only mods seen to act per call are named; another such mod shows a wrong cap until it gets its own file in otherMods/.
  */
+// shortcut: only mods seen to act per call are named; another such mod shows a wrong cap until it gets its own file in otherMods/.
 export function ownsUltraPaschalCandle(player: EntityPlayer): boolean {
   // the global is absent without Sewing Machine
   const sewn = (globalThis as { Sewn_API?: SewnApi }).Sewn_API;

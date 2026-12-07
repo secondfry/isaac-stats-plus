@@ -279,14 +279,32 @@ describe("tear cap provider", () => {
     expect(shown()).toBe(5);
   });
 
-  it("the POST_UPDATE path never shows UNKNOWN from the write check", () => {
+  it("an evaluation on the POST_UPDATE path clears the write check", () => {
     const player = fakePlayer();
-    player.GetCollectibleNum = (id: C) => (id === C.ROCK_BOTTOM ? 1 : 0);
     mount(player);
+    evaluate(player, 10);
+    player.GetCollectibleNum = (id: C) => (id === C.ROCK_BOTTOM ? 1 : 0);
     evaluate(player, 10);
     player.MaxFireDelay = 3;
     postUpdate();
-    expect(shown()).not.toBe("UNKNOWN");
+    expect(shown()).toBe(5);
+  });
+
+  it("one player's direct write leaves the other player's cap", () => {
+    const first = fakePlayer();
+    mount(first, 0);
+    const firstShown = memory;
+    const firstUpdate = postUpdate;
+    memory = {};
+    const second = fakePlayer();
+    mount(second, 1);
+    evaluate(first, 10);
+    evaluate(second, 10);
+    first.MaxFireDelay = 3;
+    firstUpdate();
+    postUpdate();
+    expect(firstShown["maxFireDelay"]).toBe("UNKNOWN");
+    expect(shown()).toBe(5);
   });
 
   it("a player faster than the replayed cap shows UNKNOWN", () => {
