@@ -112,9 +112,9 @@ export class API implements StatsPlusAPI.API {
     return refsEqual(first, second);
   }
 
-  // Known bug: removes callbacks while iterating the list GetCallbacks returned; if that list is live, the other pending addons wait until the next update.
   private processRegisterCallbacks(): void {
-    this.isaac.GetCallbacks("STATS_PLUS_REGISTER", true).forEach((callback) => {
+    // A copy: RemoveCallback removes from the live list GetCallbacks returns, which would skip the next entry.
+    [...this.isaac.GetCallbacks("STATS_PLUS_REGISTER", true)].forEach((callback) => {
       if (callback === undefined) {
         return;
       }
