@@ -1,70 +1,12 @@
 import type * as StatsPlusAPI from "@isaac-stats-plus/api";
-import {
-  CacheFlag,
-  CallbackPriority,
-  Challenge,
-  CollectibleType,
-  ModCallback,
-  PlayerVariant,
-} from "isaac-typescript-definitions";
+import { CollectibleType, ModCallback } from "isaac-typescript-definitions";
 import { toFixedFormatted } from "@isaac-stats-plus/common";
 import { TEAR_CAP_PROVIDER_ID } from "~/essentialsAddonConstants";
 import { throttle } from "~/throttle";
 import { withPlayerEntry } from "~/common/withPlayerEntry";
-import {
-  fireDelayToTears,
-  isSameDelay,
-  readTearCap,
-  type TearCap,
-  type TearFacts,
-} from "~/providers/tearCapProvider/tearCapFormula";
-
-function readTearFacts(player: EntityPlayer, usedD8: boolean): TearFacts {
-  const effects = player.GetEffects();
-  return {
-    playerType: player.GetPlayerType(),
-    isCoopBabyOrGhost: player.Variant !== PlayerVariant.PLAYER || player.IsCoopGhost(),
-    inChallenge: Isaac.GetChallenge() !== Challenge.NULL,
-    usedD8,
-    collectibleNum: (id) => player.GetCollectibleNum(id),
-    collectibleEffectNum: (id) => effects.GetCollectibleEffectNum(id),
-    nullEffectNum: (id) => effects.GetNullEffectNum(id),
-    trinketMultiplier: (id) => player.GetTrinketMultiplier(id),
-    hasTrinketEffect: (id) => effects.HasTrinketEffect(id),
-    hasWeapon: (weapon) => player.HasWeaponType(weapon),
-  };
-}
-
-/** Adds one Sad Onion: if MaxFireDelay does not move, the player is at the cap (observed in game, J514). */
-function probeIsAtCap(player: EntityPlayer): boolean {
-  const before = player.MaxFireDelay;
-  player.AddCollectible(CollectibleType.SAD_ONION, 0, false);
-  const after = player.MaxFireDelay;
-  player.RemoveCollectible(CollectibleType.SAD_ONION);
-  return isSameDelay(before, after);
-}
-
-export function readPlayerTearCap(player: EntityPlayer, engineDelay: number, usedD8: boolean): TearCap {
-  const facts = readTearFacts(player, usedD8);
-  const hasRockBottom = facts.collectibleNum(CollectibleType.ROCK_BOTTOM) > 0;
-  const cap = readTearCap(engineDelay, facts);
-  // Rock Bottom keeps a faster delay than the items give (observed in game, J514); once that reaches the cap no tears-up raises it.
-  const keptDelay = player.MaxFireDelay;
-  if (hasRockBottom && typeof cap === "number" && (keptDelay < cap || isSameDelay(keptDelay, cap))) {
-    return "MAX";
-  }
-
-  if (cap !== "UNKNOWN") {
-    return cap;
-  }
-
-  // Removing an added item leaves a Rock Bottom player at the faster tears (observed in game, J514).
-  if (hasRockBottom) {
-    return "UNKNOWN";
-  }
-
-  return probeIsAtCap(player) ? "MAX" : "UNKNOWN";
-}
+import { fireDelayToTears, isSameDelay, type TearCap } from "~/providers/tearCapProvider/tearCapFormula";
+import { needsUpdateRead, readPlayerTearCap } from "~/providers/tearCapProvider/readPlayerTearCap";
+import { createFireDelayReplayer, type FireDelayReplay } from "~/providers/tearCapProvider/fireDelayReplay";
 
 export function createTearCapProvider(
   api: StatsPlusAPI.API,
@@ -74,6 +16,7 @@ export function createTearCapProvider(
   const RECOMPUTE_THROTTLE_MS = 3_000;
   // GetPtrHash of mounted players who used D8 this run: the computable gets only the player, the persisted list is by player index.
   const d8Users = new Set<PtrHash>();
+  const replayer = createFireDelayReplayer();
 
   return api.provider({
     id: TEAR_CAP_PROVIDER_ID,
@@ -131,8 +74,8 @@ export function createTearCapProvider(
       },
     },
     computables: {
-      computeTearCap(player: EntityPlayer, engineDelay?: number): TearCap {
-        return readPlayerTearCap(player, engineDelay ?? player.MaxFireDelay, d8Users.has(GetPtrHash(player)));
+      computeTearCap(player: EntityPlayer, engineDelay?: number, replay?: FireDelayReplay): TearCap {
+        return readPlayerTearCap(player, engineDelay ?? player.MaxFireDelay, d8Users.has(GetPtrHash(player)), replay);
       },
     },
     mount(ctx) {
@@ -154,15 +97,28 @@ export function createTearCapProvider(
       // shortcut: until the first FIRE_DELAY evaluation the current MaxFireDelay stands in, off with Rock Bottom or a mod changing fire delay; force a FIRE_DELAY evaluation on mount if a wrong first reading shows.
       let engineDelay: number | undefined;
 
-      const recomputeCap = throttle(RECOMPUTE_THROTTLE_MS, (silent: boolean) => {
-        const cap = ctx.computables.computeTearCap(ctx.player, engineDelay);
-
+      function setCap(cap: TearCap, silent: boolean): void {
         ctx.state.maxFireDelay.set(cap, silent);
         ctx.conditions.isMax.setActive(cap === "MAX");
+      }
+
+      const recomputeCap = throttle(RECOMPUTE_THROTTLE_MS, (silent: boolean) => {
+        setCap(ctx.computables.computeTearCap(ctx.player, engineDelay), silent);
       });
 
       let recompute = false;
+      // the MaxFireDelay the last evaluation left on the replay path, undefined on the POST_UPDATE path
+      let finalDelay: number | undefined;
       function updateListener(): void {
+        // another mod wrote MaxFireDelay outside any evaluation: its maths is unknown
+        // the engine changed MaxFireDelay only inside evaluations for an idle or shooting player and every tears item an ITF session tried
+        // unobserved: tears changes that need damage dealt, kills or charging (Bloody Lust, Adrenaline, Brimstone and the like)
+        if (finalDelay !== undefined && !isSameDelay(ctx.player.MaxFireDelay, finalDelay)) {
+          finalDelay = undefined;
+          setCap("UNKNOWN", false);
+          return;
+        }
+
         if (!recompute) {
           return;
         }
@@ -171,17 +127,35 @@ export function createTearCapProvider(
         recompute = false;
       }
 
-      // IMPORTANT: the engine's own fire delay, before Rock Bottom applies its kept best (observed in game, J514); the probe stays out of here.
-      // shortcut: other mods' tears changes are missed at IMPORTANT (Sewing Machine's Holy Fart read 5.0 here, 1.25 real, J514), so the cap ignores them; the next PR follows them.
-      function listener(entityPlayer: EntityPlayer, cacheFlag: CacheFlag): void {
+      // math.mininteger: the engine's own fire delay, before any mod and before Rock Bottom applies its kept best.
+      function engineReader(entityPlayer: EntityPlayer): void {
         if (entityPlayer.Index !== ctx.player.Index) {
           return;
         }
 
-        if (cacheFlag === CacheFlag.FIRE_DELAY) {
-          engineDelay = entityPlayer.MaxFireDelay;
+        engineDelay = entityPlayer.MaxFireDelay;
+      }
+
+      // math.maxinteger: the final fire delay after every mod; computed here at each evaluation so the value is never stale.
+      // the tears items an ITF session tried changed the fire delay only inside a FIRE_DELAY evaluation
+      // unobserved: every other change the formula reads comes with one (other cache flags no longer recompute)
+      function finalReader(entityPlayer: EntityPlayer): void {
+        if (entityPlayer.Index !== ctx.player.Index) {
+          return;
         }
-        recompute = true;
+
+        if (needsUpdateRead(entityPlayer, d8Users.has(hash))) {
+          finalDelay = undefined;
+          recompute = true;
+          return;
+        }
+
+        // this evaluation's result supersedes a deferred one from an earlier evaluation
+        recompute = false;
+        finalDelay = entityPlayer.MaxFireDelay;
+        // shortcut: middleware replacing computeTearCap still lets the replay run (ProviderInstance resolves the built-in first); unsafe mods get a file in otherMods/ instead, until the resolver passes a lazy initial value.
+        const replay = replayer.replayFor(entityPlayer, finalDelay);
+        setCap(ctx.computables.computeTearCap(entityPlayer, engineDelay, replay), false);
       }
 
       function useItemListener(collectible: CollectibleType, _rng: RNG, entityPlayer: EntityPlayer): undefined {
@@ -195,14 +169,14 @@ export function createTearCapProvider(
         return undefined;
       }
 
-      mod.AddPriorityCallback(ModCallback.EVALUATE_CACHE, CallbackPriority.IMPORTANT, listener);
+      const unregisterReaders = replayer.register(mod, engineReader, finalReader);
       mod.AddCallback(ModCallback.POST_UPDATE, updateListener);
       mod.AddCallback(ModCallback.POST_USE_ITEM, useItemListener);
       recomputeCap(true);
 
       return () => {
         d8Users.delete(hash);
-        mod.RemoveCallback(ModCallback.EVALUATE_CACHE, listener);
+        unregisterReaders();
         mod.RemoveCallback(ModCallback.POST_UPDATE, updateListener);
         mod.RemoveCallback(ModCallback.POST_USE_ITEM, useItemListener);
       };
