@@ -290,6 +290,21 @@ describe("tear cap provider", () => {
     expect(shown()).toBe(5);
   });
 
+  it("a replay after a deferred evaluation cancels the POST_UPDATE recompute", () => {
+    const player = fakePlayer();
+    mount(player);
+    otherMod((d) => d * 0.5);
+    Object.assign(player, { GetCollectibleNum: (id: C) => (id === C.ROCK_BOTTOM ? 1 : 0) });
+    evaluate(player, 10);
+    Object.assign(player, { GetCollectibleNum: () => 0 });
+    evaluate(player, 10);
+    expect(shown()).toBe(2.5);
+    // past the recompute throttle
+    vi.stubGlobal("Game", () => ({ GetSeeds: () => ({ GetStartSeed: () => startSeed }), GetFrameCount: () => 1_000 }));
+    postUpdate();
+    expect(shown()).toBe(2.5);
+  });
+
   it("one player's direct write leaves the other player's cap", () => {
     const first = fakePlayer();
     mount(first, 0);

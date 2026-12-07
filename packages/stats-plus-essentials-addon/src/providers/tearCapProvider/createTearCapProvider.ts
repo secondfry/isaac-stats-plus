@@ -148,6 +148,8 @@ export function createTearCapProvider(
           return;
         }
 
+        // this evaluation's result supersedes a deferred one from an earlier evaluation
+        recompute = false;
         finalDelay = entityPlayer.MaxFireDelay;
         // shortcut: middleware replacing computeTearCap still lets the replay run (ProviderInstance resolves the built-in first); unsafe mods get a file in otherMods/ instead, until the resolver passes a lazy initial value.
         const replay = replayer.replayFor(entityPlayer, finalDelay);

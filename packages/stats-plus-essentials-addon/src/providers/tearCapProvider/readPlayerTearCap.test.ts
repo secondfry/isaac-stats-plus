@@ -57,4 +57,10 @@ describe("readPlayerTearCap fallback", () => {
     expect(player.RemoveCollectible).toHaveBeenCalledOnce();
     expect(player.RemoveCollectible).toHaveBeenCalledWith(C.SAD_ONION);
   });
+
+  it("an engine delay faster than the formula cap inside an evaluation adds nothing", () => {
+    const player = fakePlayer({});
+    expect(readPlayerTearCap(player, 4, false, (delay) => delay)).toBe("UNKNOWN");
+    expect(player.AddCollectible).not.toHaveBeenCalled();
+  });
 });

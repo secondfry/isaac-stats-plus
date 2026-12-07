@@ -86,7 +86,8 @@ export function readPlayerTearCap(
   }
 
   // Removing an added item leaves a Rock Bottom player at the faster tears (observed in game, J514).
-  if (hasRockBottom) {
+  // Inside an evaluation (replay given) the probe's AddCollectible would start a nested evaluation.
+  if (hasRockBottom || replay !== undefined) {
     return "UNKNOWN";
   }
 
