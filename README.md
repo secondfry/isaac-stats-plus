@@ -3,23 +3,32 @@
   <img alt="Stats+ logo" src="./public/images/logo_dark.svg" width="250">
 </picture>
 
-[![Steam page](https://img.shields.io/steam/subscriptions/2729900570)](https://steamcommunity.com/sharedfiles/filedetails/?id=2729900570)
-[![GPL-3.0 licensed](https://img.shields.io/github/license/aleksander-ciesielski/isaac-stats-plus)](https://github.com/aleksander-ciesielski/isaac-stats-plus/blob/main/LICENSE)
+[![Steam page](https://img.shields.io/steam/subscriptions/3852988991)](https://steamcommunity.com/sharedfiles/filedetails/?id=3852988991)
+[![GPL-3.0 licensed](https://img.shields.io/github/license/secondfry/isaac-stats-plus)](./LICENSE)
 
 ---
 
-***Stats+*** is a game modification for *The Binding of Isaac: Rebirth* that aims to extend the existing UI with new information displayed next to players' stats:
+Fork of [Stats+](https://steamcommunity.com/sharedfiles/filedetails/?id=2729900570) by Aleksander Ciesielski, updated to Repentance+. Obviously use only one of two.
 
-- 🎨 **Highly customizable** &ndash; choose what, how, and when to display *Stats+* data with the help of the rich [*Mod Config Menu*](https://steamcommunity.com/sharedfiles/filedetails/?id=2681875787) interface.
-- 🌸 **Native-like renderer** &ndash; extend the existing UI with the *Stats+* one, providing perfectly fitting visuals with smooth and subtle animations.
-- 🧩 **Extensibility** &ndash; easily create custom *Stats+* providers and conditions or extend existing ones using the included modding API available from both *Lua* and *TypeScript* mods (documentation in the making).
+Shows extra information next to your stats on the HUD: your damage multiplier, your tears cap and the multipliers D8 rolled.
 
-[🔗 View *Stats+* on Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=2729900570)
+[View [REP+] Stats+ [Forked] on Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3852988991)
 
-## 🧩 API
-[![API typings on npm](https://img.shields.io/npm/v/@isaac-stats-plus/api)](https://www.npmjs.com/package/@isaac-stats-plus/api)
+## What this fork changes
+- **Runs on Repentance+**: no more crash when using D8.
+- **Settings through [Yet Another Mod Config Menu](https://steamcommunity.com/sharedfiles/filedetails/?id=3844329336)** ([Mod Config Menu Impure](https://steamcommunity.com/sharedfiles/filedetails/?id=3701683951) and [Mod Config Menu Pure](https://steamcommunity.com/sharedfiles/filedetails/?id=2681875787) work too; enable only one).
+- **Correct damage multipliers for Repentance+ items** such as Haemolacria, Polyphemus, Cracked Crown, Almond Milk and Tainted Bethany.
+- **Different, lighter tears cap calculation**. Knows about [Sewing Machine](https://steamcommunity.com/sharedfiles/filedetails/?id=2145452717).
+- **Stays correct after a run ends**, and when Clicker turns Jacob and Esau into one character.
 
-🚧 **API documentation in the making.** 🚧
+## Features of original
+- **Choose what to show**, how and when, for each stat.
+- **Looks like the game's own HUD**, with smooth, subtle animations.
+- **Addons** from other mods can show their own information.
 
-## ❤️ Contributing
-If you encounter any issue related to *Stats+*, feel free to [open a *GitHub* issue](https://github.com/aleksander-ciesielski/isaac-stats-plus/issues/new). Before submitting, make sure you have included the problem description, reproduction steps, and the log file.
+## Source & Support
+[github.com/secondfry/isaac-stats-plus](https://github.com/secondfry/isaac-stats-plus)  
+Bugs, questions, ideas: [https://discord.gg/5KvKaUpsvR](https://discord.gg/5KvKaUpsvR).
+
+## Special Thanks
+to Aleksander Ciesielski for the original Stats+!

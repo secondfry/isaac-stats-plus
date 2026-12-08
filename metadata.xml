@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata>
+    <name>[REP+] Stats+ [Forked]</name>
+    <directory>statsplus_repplus</directory>
+    <id>3852988991</id>
+    <description>Fork of [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2729900570]Stats+[/url] by Aleksander Ciesielski, updated to Repentance+. Obviously use only one of two.
+
+Shows extra information next to your stats on the HUD: your damage multiplier, your tears cap and the multipliers D8 rolled.
+
+[h1]What this fork changes[/h1]
+- [b]Runs on Repentance+[/b]: no more crash when using D8.
+- [b]Settings through [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3844329336]Yet Another Mod Config Menu[/url][/b] ([url=https://steamcommunity.com/sharedfiles/filedetails/?id=3701683951]Mod Config Menu Impure[/url] and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2681875787]Mod Config Menu Pure[/url] work too; enable only one).
+- [b]Correct damage multipliers for Repentance+ items[/b] such as Haemolacria, Polyphemus, Cracked Crown, Almond Milk and Tainted Bethany.
+- [b]Different, lighter tears cap calculation[/b]. Knows about [url=https://steamcommunity.com/sharedfiles/filedetails/?id=2145452717]Sewing Machine[/url].
+- [b]Stays correct after a run ends[/b], and when Clicker turns Jacob and Esau into one character.
+
+[h1]Features of original[/h1]
+- [b]Choose what to show[/b], how and when, for each stat.
+- [b]Looks like the game's own HUD[/b], with smooth, subtle animations.
+- [b]Addons[/b] from other mods can show their own information.
+
+[h1]Source &amp; Support[/h1]
+[url=https://github.com/secondfry/isaac-stats-plus]github.com/secondfry/isaac-stats-plus[/url]
+Bugs, questions, ideas: [url=https://discord.gg/5KvKaUpsvR]https://discord.gg/5KvKaUpsvR[/url].
+
+[h1]Special Thanks[/h1]
+to Aleksander Ciesielski for the original Stats+!</description>
+    <version>2.1.4</version>
+    <visibility>Public</visibility>
+    <tag id="Lua"/>
+    <tag id="Tweaks"/>
+    <tag id="Graphics"/>
+</metadata>
